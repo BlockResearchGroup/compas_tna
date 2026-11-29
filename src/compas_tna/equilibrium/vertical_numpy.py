@@ -3,8 +3,8 @@ from numpy import float64
 from scipy.sparse import diags
 from scipy.sparse.linalg import spsolve
 
+from compas.linalg import connectivity_matrix
 from compas.linalg import normrow
-from compas.matrices import connectivity_matrix
 from compas_tna.diagrams import ForceDiagram  # noqa: F401
 from compas_tna.diagrams import FormDiagram
 from compas_tna.loads import LoadUpdater

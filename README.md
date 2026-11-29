@@ -16,12 +16,15 @@ Stable releases can be installed from PyPI.
 pip install compas_tna
 ```
 
-To install the latest version for development, do:
+To test this COMPAS 3 candidate, use Python 3.12–3.14 and uv.
+The lockfile selects the verified COMPAS Core, CGAL, and FD revisions.
+Installing from the lock can require a C++ toolchain to build CGAL.
 
 ```bash
 git clone https://github.com/blockresearchgroup/compas_tna.git
 cd compas_tna
-pip install -e ".[dev]"
+uv sync --locked
+uv run --no-sync pytest tests
 ```
 
 ## Documentation

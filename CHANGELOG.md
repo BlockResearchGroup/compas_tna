@@ -9,9 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added regression coverage for form and force diagram serialization and reciprocity, horizontal equilibrium, vertical equilibrium, and FD-backed boundary relaxation.
+* Added locked CI for source, wheel, and sdist tests on Python 3.12–3.14.
+
 ### Changed
 
+* Updated the equilibrium and load modules to use COMPAS 3 numerical imports and removed the obsolete IronPython guard.
+* Locked the verified COMPAS Core, CGAL, and FD candidates and updated the package requirements for COMPAS 3 and Python 3.12–3.14.
+* Updated sparse factorization in horizontal equilibrium for COMPAS 3.
+
 ### Removed
+
+* Removed the Python 2 print compatibility import.
 
 ## [0.9.0] 2026-09-02
 

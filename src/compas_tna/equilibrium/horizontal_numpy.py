@@ -3,9 +3,9 @@ from numpy import float64
 from numpy import where
 
 from compas.geometry import angle_vectors_xy
+from compas.linalg import connectivity_matrix
 from compas.linalg import normalizerow
 from compas.linalg import normrow
-from compas.matrices import connectivity_matrix
 from compas_tna.diagrams import ForceDiagram
 from compas_tna.diagrams import FormDiagram
 
@@ -127,13 +127,13 @@ def horizontal_numpy(
         if alpha != 1.0:
             # if emphasis is not entirely on the form
             # update the form diagram
-            xy = parallelise_sparse(CtC, Ct.dot(l * t), xy, fixed, key="CtC")
+            xy = parallelise_sparse(CtC, Ct.dot(l * t), xy, fixed)
             uv = C.dot(xy)
             l = normrow(uv)  # noqa: E741
         if alpha != 0.0:
             # if emphasis is not entirely on the force
             # update the force diagram
-            _xy = parallelise_sparse(_Ct_C, _Ct.dot(_l * t), _xy, _fixed, key="_Ct_C")
+            _xy = parallelise_sparse(_Ct_C, _Ct.dot(_l * t), _xy, _fixed)
             _uv = _C.dot(_xy)
             _l = normrow(_uv)
     # --------------------------------------------------------------------------

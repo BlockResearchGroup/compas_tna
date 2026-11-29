@@ -1,7 +1,7 @@
 import numpy as np
 import scipy.sparse as sps
 
-from compas.matrices import connectivity_matrix
+from compas.linalg import connectivity_matrix
 from compas_tna.diagrams import FormDiagram
 
 

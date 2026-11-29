@@ -7,7 +7,6 @@ from scipy.linalg import cho_solve
 from scipy.linalg import lstsq
 from scipy.sparse.linalg import factorized
 
-from compas.linalg import lufactorized
 from compas.linalg import normrow
 
 EPS = 1 / sys.float_info.epsilon
@@ -63,15 +62,14 @@ def parallelise(A: npt.NDArray, x: npt.NDArray, b: npt.NDArray, known: list[int]
 
 
 def parallelise_sparse(A, B, X, known, k=1, key=None):
+    """Solve for the unknown coordinates. The legacy k and key arguments are ignored."""
     unknown = list(set(range(X.shape[0])) - set(known))
+    if not unknown:
+        return X
     A11 = A[unknown, :][:, unknown]
     A12 = A[unknown, :][:, known]
     b = B[unknown] - A12.dot(X[known])
-    if key:
-        Y = lufactorized(A11, key)(b)
-    else:
-        Y = factorized(A11)(b)
-    X[unknown] = Y
+    X[unknown] = factorized(A11.tocsc())(b)
     return X
 
 

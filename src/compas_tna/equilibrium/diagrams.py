@@ -8,11 +8,11 @@ from scipy.linalg import norm
 from scipy.linalg import solve
 from scipy.sparse.linalg import factorized
 
+from compas.linalg import connectivity_matrix
 from compas.linalg import dof
+from compas.linalg import equilibrium_matrix
 from compas.linalg import nonpivots
 from compas.linalg import rref
-from compas.matrices import connectivity_matrix
-from compas.matrices import equilibrium_matrix
 
 if TYPE_CHECKING:
     from compas_tna.diagrams import FormDiagram
@@ -40,7 +40,7 @@ def update_z(xyz, Q, C, p, free, fixed, updateloads, tol=1e-3, kmax=100, display
     Ct = C.transpose()
     Cit = Ci.transpose()
     A = Cit.dot(Q).dot(Ci)
-    A_solve = factorized(A)
+    A_solve = factorized(A.tocsc())
     B = Cit.dot(Q).dot(Cf)
     CtQC = Ct.dot(Q).dot(C)
 
