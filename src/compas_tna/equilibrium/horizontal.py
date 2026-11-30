@@ -28,8 +28,7 @@ def horizontal_nodal(
         100.0, which implies that the target vectors are the edges of the form diagram).
         If 0.0, the target vectors are the edges of the force diagram.
     kmax : int, optional
-       Maximum number of iterations.
-       Default is ``100``.
+        Maximum number of iterations. The default is 100.
     callback : callable, optional
         A callback function to be called at every iteration of the parallelisation algorithm.
         The callback should take the current iterand, the coordinates of the form diagram,
@@ -46,11 +45,13 @@ def horizontal_nodal(
     The relationship between force densities (``q``), horizontal forces (``h``), and lengths (``l``)
     is the following:
 
-    .. math::
-
-        Q_{i} &= \frac{F_{i, thrust}}{L_{i, thrust}} \\
-              &= \frac{H_{i, form}}{L_{i, form}} \\
-              &= scale * \frac{L_{i, force}}{L_{i, form}}
+    $$
+    \begin{aligned}
+    Q_{i} &= \frac{F_{i, thrust}}{L_{i, thrust}} \\
+          &= \frac{H_{i, form}}{L_{i, form}} \\
+          &= scale * \frac{L_{i, force}}{L_{i, form}}
+    \end{aligned}
+    $$
 
     """
     alpha = float(alpha) / 100.0

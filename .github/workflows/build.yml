@@ -27,9 +27,9 @@ jobs:
         with:
           version: "0.12.7"
       - run: uv sync --locked --python 3.12
-      - run: uv run --no-sync ruff check src tests tasks.py
-      - run: uv run --no-sync ruff check --select TID251,UP008,UP010,UP011 docs/conf.py
+      - run: uv run --no-sync ruff check src tests docs/examples
       - run: uv run --no-sync pytest tests
+      - run: uv run --no-sync python docs/examples/loaded_network.py
 
   build:
     runs-on: ubuntu-24.04

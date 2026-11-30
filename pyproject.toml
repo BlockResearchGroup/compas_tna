@@ -26,7 +26,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
-dynamic = ["dependencies", "optional-dependencies"]
+dynamic = ["dependencies"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Topic :: Scientific/Engineering",
@@ -46,10 +46,16 @@ Changelog = "https://github.com/blockresearchgroup/compas_tna/blob/main/CHANGELO
 [dependency-groups]
 dev = [
     "build==1.3.0",
+    "bump-my-version>=1,<2",
     "pytest>=9,<10",
     "ruff>=0.14,<1",
     "setuptools>=77",
     "twine==6.2.0",
+]
+docs = [
+    "mkdocs>=1.6,<2",
+    "mkdocs-material>=9.6,<10",
+    "mkdocstrings[python]>=0.30",
 ]
 
 [tool.uv]
@@ -71,7 +77,6 @@ zip-safe = false
 
 [tool.setuptools.dynamic]
 dependencies = { file = "requirements.txt" }
-optional-dependencies = { dev = { file = "requirements-dev.txt" } }
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -85,7 +90,7 @@ namespaces = false
 minversion = "6.0"
 testpaths = ["tests", "src/compas_tna"]
 python_files = ["test_*.py", "*_test.py", "test.py"]
-addopts = ["-ra", "--strict-markers", "--doctest-glob=*.rst", "--tb=short"]
+addopts = ["-ra", "--strict-markers", "--tb=short"]
 doctest_optionflags = [
     "NORMALIZE_WHITESPACE",
     "IGNORE_EXCEPTION_DETAIL",
@@ -135,7 +140,6 @@ select = ["E", "F", "I", "TID251", "UP008", "UP010", "UP011"]
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["I001"]
 "tests/*" = ["I001"]
-"tasks.py" = ["I001"]
 
 [tool.ruff.lint.isort]
 force-single-line = true

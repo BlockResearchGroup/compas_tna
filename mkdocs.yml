@@ -1,0 +1,37 @@
+site_name: COMPAS TNA
+repo_url: https://github.com/BlockResearchGroup/compas_tna
+use_directory_urls: false
+theme:
+  name: material
+nav:
+  - Overview: index.md
+  - Installation: installation.md
+  - Tutorial: tutorial.md
+  - API reference:
+      - Overview: api.md
+      - Package modules: api/compas_tna.md
+      - Diagrams: api/compas_tna.diagrams.md
+      - Equilibrium: api/compas_tna.equilibrium.md
+      - Envelopes: api/compas_tna.envelope.md
+      - Loads: api/compas_tna.loads.md
+  - Acknowledgements: acknowledgements.md
+  - License: license.md
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            heading_level: 2
+            show_source: false
+markdown_extensions:
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.snippets:
+      check_paths: true
+  - pymdownx.superfences
+extra_javascript:
+  - assets/javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js

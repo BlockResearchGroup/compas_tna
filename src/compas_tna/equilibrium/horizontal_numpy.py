@@ -25,33 +25,32 @@ def horizontal_numpy(
 
     Parameters
     ----------
-    form : :class:`FormDiagram`
-        A FormFiagram.
-    force : :class:`ForceDiagram`
-        A ForceDiagram
+    form : FormDiagram
+        The form diagram.
+    force : ForceDiagram
+        The force diagram.
     alpha : float, optional
         Weighting factor for computation of the target vectors (the default is
         100.0, which implies that the target vectors are the edges of the form diagram).
         If 0.0, the target vectors are the edges of the force diagram.
     kmax : int, optional
-       Maximum number of iterations (the default is 100).
+        Maximum number of iterations (the default is 100).
 
     Returns
     -------
-    tuple[:class:`FormDiagram`, :class:`ForceDiagram`]
-        The updated form and force diagram.
-        These return values are for compatibility with RPCs.
+    tuple[FormDiagram, ForceDiagram]
+        The form and force diagrams, updated in place.
 
     Notes
     -----
     This implementation is based on the following formulation
 
-    .. math::
+    $$
+    \mathbf{C}^{T} \mathbf{C} \mathbf{xy} = \mathbf{C}^{T} \mathbf{t}
+    $$
 
-        \mathbf{C}^{T} \mathbf{C} \mathbf{xy} = \mathbf{C}^{T} \mathbf{t}
-
-    with :math:`\mathbf{C}` the connectivity matrix and :math:`\mathbf{t}` the
-    target vectors.
+    Here $\mathbf{C}$ is the connectivity matrix and $\mathbf{t}$ is the
+    array of target vectors.
 
     """
     # --------------------------------------------------------------------------
@@ -195,22 +194,21 @@ def horizontal_nodal_numpy(
 
     Parameters
     ----------
-    form : :class:`FormDiagram`
-        A FormDiagram
-    force : :class:`ForceDiagram`
-        A ForceDiagram
+    form : FormDiagram
+        The form diagram.
+    force : ForceDiagram
+        The force diagram.
     alpha : float, optional
         Weighting factor for computation of the target vectors (the default is
         100.0, which implies that the target vectors are the edges of the form diagram).
         If 0.0, the target vectors are the edges of the force diagram.
     kmax : int, optional
-       Maximum number of iterations (the default is 100).
+        Maximum number of iterations (the default is 100).
 
     Returns
     -------
-    tuple[:class:`FormDiagram`, :class:`ForceDiagram`]
-        The updated form and force diagram.
-        These return values are for compatibility with RPCs.
+    tuple[FormDiagram, ForceDiagram]
+        The form and force diagrams, updated in place.
 
     """
     alpha = float(alpha) / 100.0

@@ -55,11 +55,13 @@ class FormDiagram(Diagram):
     The relationship between force density, length, axial force, horizontal force of form diagram edges
     and length of the corresponding force edges is the following:
 
-    .. math::
-
-        Q_{i} &= \frac{F_{i}}{L_{i, thrust}} \\
-              &= \frac{H_{i}}{L_{i, form}} \\
-              &= scale * \frac{L_{i, force}}{L_{i, form}}
+    $$
+    \begin{aligned}
+    Q_{i} &= \frac{F_{i}}{L_{i, thrust}} \\
+          &= \frac{H_{i}}{L_{i, form}} \\
+          &= scale * \frac{L_{i, force}}{L_{i, form}}
+    \end{aligned}
+    $$
 
     """
 
@@ -528,7 +530,7 @@ face degree: {}/{}
 
         Parameters
         ----------
-        supports : str, optional
+        support_type : str, optional
             The type of supports to assign, by default "corners". Options accepted are "all" and "corners".
 
         Notes

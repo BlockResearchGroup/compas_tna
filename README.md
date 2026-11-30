@@ -5,7 +5,7 @@
 [![PyPI - Latest Release](https://img.shields.io/pypi/v/compas-tna.svg)](https://pypi.python.org/project/compas-tna)
 [![DOI](https://zenodo.org/badge/113331502.svg)](https://zenodo.org/badge/latestdoi/113331502)
 
-COMPAS package for Thrust Network Analaysis.
+COMPAS package for Thrust Network Analysis.
 
 ## Installation
 
@@ -15,13 +15,12 @@ Stable releases can be installed from PyPI.
 pip install compas_tna
 ```
 
-To test this COMPAS 3 candidate, use Python 3.12–3.14 and uv.
+To test this COMPAS 3 candidate, use Python 3.12–3.14 and uv from a
+checkout of `initiative/compas3-foundations`.
 The lockfile selects the verified COMPAS Core, CGAL, and FD revisions.
 Installing from the lock can require a C++ toolchain to build CGAL.
 
 ```bash
-git clone https://github.com/blockresearchgroup/compas_tna.git
-cd compas_tna
 uv sync --locked
 uv run --no-sync pytest tests
 ```
@@ -38,7 +37,13 @@ are historical COMPAS 2 examples.
 
 ## Documentation
 
-To get started with `compas_tna` have a look at [the documentation](https://github.com/blockresearchgroup/compas_tna).
+Start with the [loaded-network tutorial](docs/tutorial.md). To build the
+documentation from the repository root:
+
+```bash
+uv sync --locked --only-group docs --no-install-project
+uv run --no-sync mkdocs build --strict
+```
 
 ## Questions and Feedback
 

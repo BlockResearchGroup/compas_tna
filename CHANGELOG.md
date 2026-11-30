@@ -19,12 +19,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Updated sparse factorization in horizontal equilibrium for COMPAS 3.
 * Set the distribution version in `pyproject.toml` and read it from installed metadata at runtime.
 * Run the supported Python matrix for release validation and check Python 2 compatibility patterns in CI.
+* Migrate the documentation and API reference to MkDocs Material and add a tested headless equilibrium example.
 
 ### Removed
 
 * Removed the Python 2 print compatibility import.
 * Removed checkout-relative paths, the sample-data URL fallback, duplicate runtime metadata, and the old plugin registry.
 * Removed the legacy Rhino and notebook scene adapters, Grasshopper build task, and unused sparse factorization cache arguments.
+* Removed the Sphinx configuration, dependencies, and legacy documentation tasks.
 
 ## [0.9.0] 2026-09-02
 

@@ -21,25 +21,21 @@ def vertical_from_zmax(
     density: float = 1.0,
     display: bool = False,
 ) -> tuple[FormDiagram, float]:
-    """For the given form and force diagram, compute the scale of the force
-    diagram for which the highest point of the thrust network is equal to a
-    specified value.
+    """Scale the form diagram's force densities to reach a target height.
 
     Parameters
     ----------
-    form : :class:`FormDiagram`
-        The form diagram
-    force : :class:`ForceDiagram`
-        The corresponding force diagram.
-    zmax : float, optional
-        The maximum height of the thrust network (the default is None, which
-        implies that the maximum height will be equal to a quarter of the diagonal
-        of the bounding box of the form diagram).
+    form : FormDiagram
+        The form diagram with supports, force densities, and loads already assigned.
+    zmax : float
+        The target elevation of the highest free vertex.
     kmax : int, optional
         The maximum number of iterations for computing vertical equilibrium
         (the default is 100).
-    tol : float, optional
-        The stopping criterion.
+    xtol : float, optional
+        Absolute tolerance on the target height. The default is 0.01.
+    rtol : float, optional
+        Tolerance on the norm of the free vertical residual forces. The default is 0.001.
     density : float, optional
         The density for computation of the self-weight of the thrust network
         (the default is 1.0). Set this to 0.0 to ignore self-weight and only
@@ -50,8 +46,8 @@ def vertical_from_zmax(
 
     Returns
     -------
-    tuple[:class:`FormDiagram`, float]
-        The scale of the forcedensities.
+    tuple[FormDiagram, float]
+        The form diagram, updated in place, and the force-density scale.
 
     """
     xtol2 = xtol**2
@@ -181,11 +177,13 @@ def vertical_from_q(form, scale=1.0, density=1.0, kmax=100, tol=1e-3, display=Fa
     This means they are not yet scaled with the scale of the horizontal forces.
     The horizontal forces stored in the diagram are scaled.
 
-    .. math::
-
-        q_i &= scale * \frac{l_{i, force}}{l_{i, form}} \\
-            &= \frac{h_{i, form}}{l_{i, form}} \\
-            &= \frac{f_{i, thrust}}{l_{i, thrust}}
+    $$
+    \begin{aligned}
+    q_i &= scale * \frac{l_{i, force}}{l_{i, form}} \\
+        &= \frac{h_{i, form}}{l_{i, form}} \\
+        &= \frac{f_{i, thrust}}{l_{i, thrust}}
+    \end{aligned}
+    $$
 
     """
     k_i = form.vertex_index()
