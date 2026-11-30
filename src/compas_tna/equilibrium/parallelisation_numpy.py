@@ -61,8 +61,8 @@ def parallelise(A: npt.NDArray, x: npt.NDArray, b: npt.NDArray, known: list[int]
     return x
 
 
-def parallelise_sparse(A, B, X, known, k=1, key=None):
-    """Solve for the unknown coordinates. The legacy k and key arguments are ignored."""
+def parallelise_sparse(A, B, X, known):
+    """Solve for the unknown coordinates."""
     unknown = list(set(range(X.shape[0])) - set(known))
     if not unknown:
         return X

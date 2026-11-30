@@ -4,7 +4,6 @@
 [![PyPI - Python Version](https://img.shields.io/pypi/pyversions/compas-tna.svg)](https://pypi.python.org/project/compas-tna)
 [![PyPI - Latest Release](https://img.shields.io/pypi/v/compas-tna.svg)](https://pypi.python.org/project/compas-tna)
 [![DOI](https://zenodo.org/badge/113331502.svg)](https://zenodo.org/badge/latestdoi/113331502)
-[![Binder](https://mybinder.org/badge_logo.svg)](https://mybinder.org/v2/gh/blockresearchgroup/compas_tna/main?urlpath/lab/tree/notebooks)
 
 COMPAS package for Thrust Network Analaysis.
 
@@ -26,6 +25,16 @@ cd compas_tna
 uv sync --locked
 uv run --no-sync pytest tests
 ```
+
+## Upgrading to COMPAS 3
+
+Read the installed version through `compas_tna.__version__` or
+`importlib.metadata.version("compas-tna")`. Use explicit paths to your data
+or to files in the source checkout's `data/` directory.
+
+TNA form and force diagrams can be added directly to a COMPAS Viewer scene
+or to a supported host integration as meshes. The notebooks in `notebooks/`
+are historical COMPAS 2 examples.
 
 ## Documentation
 

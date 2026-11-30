@@ -8,6 +8,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "compas_tna"
+version = "0.9.0"
 description = "Form Finding of compression-only funicular networks, with vertical loads, using Thrust Network Analysis."
 keywords = [
     "form finding",
@@ -25,7 +26,7 @@ license = "MIT"
 license-files = ["LICENSE"]
 readme = "README.md"
 requires-python = ">=3.12,<3.15"
-dynamic = ['dependencies', 'optional-dependencies', 'version']
+dynamic = ["dependencies", "optional-dependencies"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Topic :: Scientific/Engineering",
@@ -69,12 +70,12 @@ include-package-data = true
 zip-safe = false
 
 [tool.setuptools.dynamic]
-version = { attr = "compas_tna.__version__" }
 dependencies = { file = "requirements.txt" }
 optional-dependencies = { dev = { file = "requirements-dev.txt" } }
 
 [tool.setuptools.packages.find]
 where = ["src"]
+namespaces = false
 
 # ============================================================================
 # replace pytest.ini
@@ -98,15 +99,14 @@ doctest_optionflags = [
 # ============================================================================
 
 [tool.bumpversion]
-current_version = "0.9.0"
 message = "Bump version to {new_version}"
 commit = true
 tag = true
 
 [[tool.bumpversion.files]]
-filename = "src/compas_tna/__init__.py"
-search = "{current_version}"
-replace = "{new_version}"
+filename = "uv.lock"
+search = "name = \"compas-tna\"\nversion = \"{current_version}\"\nsource = {{ editable = \".\" }}"
+replace = "name = \"compas-tna\"\nversion = \"{new_version}\"\nsource = {{ editable = \".\" }}"
 
 [[tool.bumpversion.files]]
 filename = "CHANGELOG.md"
@@ -126,7 +126,11 @@ indent-width = 4
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I"]
+select = ["E", "F", "I", "TID251", "UP008", "UP010", "UP011"]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"__future__".msg = "Use native Python 3.12+ syntax."
+"compas.IPY".msg = "The numerical package targets modern CPython."
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["I001"]

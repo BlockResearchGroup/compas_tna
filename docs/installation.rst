@@ -15,22 +15,23 @@ Stable releases are available on PyPI and can be installed with pip.
 Latest
 ======
 
-The latest version can be installed from local source.
+Use the locked development environment to install the COMPAS 3 candidate
+on Python 3.12–3.14.
 
 .. code-block:: bash
 
     git clone https://github.com/blockresearchgroup/compas_tna.git
     cd compas_tna
-    pip install -e .
+    uv sync --locked
 
 
 Development
 ===========
 
-To install `compas_tna` for development, install from local source with the "dev" requirements.
+The locked environment includes the test and build tools.
+Install the ``dev`` extra for the documentation tools.
 
 .. code-block:: bash
 
-    git clone https://github.com/blockresearchgroup/compas_tna.git
-    cd compas_tna
-    pip install -e ".[dev]"
+    uv run --no-sync pytest tests
+    uv sync --locked --extra dev

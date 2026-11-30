@@ -1,5 +1,4 @@
 # flake8: noqa
-# -*- coding: utf-8 -*-
 
 from sphinx.writers import html, html5
 import sphinx_compas2_theme
@@ -80,12 +79,6 @@ intersphinx_mapping = {
 # linkcode
 
 # linkcode_resolve = sphinx_compas2_theme.get_linkcode_resolve(organization, package)
-
-# extlinks
-
-extlinks = {
-    "rhino": ("https://developer.rhino3d.com/api/RhinoCommon/html/T_%s.htm", "%s"),
-}
 
 # from pytorch
 
