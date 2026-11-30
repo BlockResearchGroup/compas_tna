@@ -12,12 +12,13 @@ from compas.linalg import length_vector
 
 
 class LoadUpdater:
-    """Class for constructing a callable for updating loads when geometry and selfweight change.
+    """Update vertical vertex loads from the current mesh geometry.
 
     Parameters
     ----------
-    mesh : :class:`Mesh`
-        A form diagram mesh.
+    mesh : Mesh
+        A mesh with `_is_loaded` face attributes. Its topology and vertex
+        order must stay fixed while reusing the updater.
     p0 : ndarray (number_of_vertices x 3)
         The additional (fixed) loads at the vertices.
     thickness : ndarray (number_of_vertices x 1) or float, optional
@@ -25,8 +26,9 @@ class LoadUpdater:
         Or a single constant thickness value.
         Default is a constant thickness of ``1.0``.
     density : float, optional
-        The density for selfweight calculations.
-        Default is ``1.0``.
+        Signed weight per unit volume for the self-weight term. Defaults to 1.
+    live : float, optional
+        Signed live load per unit tributary area. Defaults to zero.
 
     Examples
     --------
@@ -50,10 +52,10 @@ class LoadUpdater:
         self,
         mesh: Mesh,
         p0: Annotated[npt.NDArray[numpy.float64], Literal["*, 3"]],
-        thickness: float = 1.0,
+        thickness: float | Annotated[npt.NDArray[numpy.float64], Literal["*, 1"]] = 1.0,
         density: float = 1.0,
         live: float = 0.0,
-    ):
+    ) -> None:
         self.mesh = mesh
         self.p0 = p0
         self.thickness = thickness
@@ -69,7 +71,14 @@ class LoadUpdater:
         p: Annotated[npt.NDArray[numpy.float64], Literal["*, 3"]],
         xyz: Annotated[npt.NDArray[numpy.float64], Literal["*, 3"]],
     ) -> None:
-        """Update the vertex loads using the current vertex coordinates.
+        """Overwrite the vertical loads using the current vertex coordinates.
+
+        Parameters
+        ----------
+        p : ndarray of shape (n, 3)
+            Loads to update in place. The X and Y components are preserved.
+        xyz : ndarray of shape (n, 3)
+            Coordinates in the mesh's original vertex order.
 
         Returns
         -------
@@ -109,7 +118,9 @@ class LoadUpdater:
 
         Returns
         -------
-        ndarray (number_of_vertices x 1)
+        ndarray of shape (n, 1)
+            Tributary areas in vertex order, in squared model length units.
+            Only faces marked as loaded contribute.
 
         """
         mesh = self.mesh

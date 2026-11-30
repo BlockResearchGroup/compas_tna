@@ -146,25 +146,31 @@ def vertical_from_zmax(
     return form, scale
 
 
-def vertical_from_q(form, scale=1.0, density=1.0, kmax=100, tol=1e-3, display=False):
+def vertical_from_q(
+    form: FormDiagram,
+    scale: float = 1.0,
+    density: float = 1.0,
+    kmax: int = 100,
+    tol: float = 1e-3,
+    display: bool = False,
+) -> None:
     r"""Compute vertical equilibrium from the force densities of the independent edges.
 
     Parameters
     ----------
     form : FormDiagram
-        The form diagram
+        The form diagram with vertex supports, loads, and structural edge force densities assigned.
     scale : float
         The scale of the horizontal forces.
         Default is ``1.0``.
     density : float, optional
-        The density for computation of the self-weight of the thrust network.
-        Set this to 0.0 to ignore self-weight and only consider specified point loads.
-        Default is ``1.0``.
+        Signed weight per unit volume. The default is 1. Use zero to solve
+        with the point loads alone.
     kmax : int, optional
         The maximum number of iterations for computing vertical equilibrium.
         Default is ``100``.
     tol : float
-        The stopping criterion.
+        Tolerance on the norm of the free vertical residual forces.
         Default is ``0.001``.
     display : bool
         Display information about the current iteration.
@@ -172,10 +178,14 @@ def vertical_from_q(form, scale=1.0, density=1.0, kmax=100, tol=1e-3, display=Fa
 
     Notes
     -----
-    The force densities stored in the Form Diagram are
-    the ratios of lengths of corresponding edges in the Form and Force Diagram.
-    This means they are not yet scaled with the scale of the horizontal forces.
-    The horizontal forces stored in the diagram are scaled.
+    Force density is axial force per unit edge length. When the stored values
+    come from a reciprocal diagram, `scale` converts the ratios of corresponding
+    edge lengths to force densities used in the vertical solve. A compression-only
+    load case uses negative densities with downward loads. The solver stops at the
+    residual tolerance or the iteration limit.
+
+    The solve updates free heights, vertex reactions, and axial forces in place.
+    The stored force densities and plan coordinates are preserved.
 
     $$
     \begin{aligned}

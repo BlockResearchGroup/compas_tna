@@ -1,10 +1,14 @@
 import math
+from collections.abc import Sequence
+from typing import Any
 
 from numpy import array
 from numpy import ones
 from numpy import zeros
 
 from compas.datastructures import Mesh
+from compas_tna._typing import Coordinates
+from compas_tna._typing import FloatArray
 from compas_tna.diagrams.diagram_rectangular import create_ortho_mesh
 from compas_tna.envelope.parametricenvelope import ParametricEnvelope
 
@@ -13,12 +17,12 @@ def barrelvault_envelope(
     rise: float = 1.0,
     span: float = 10.0,
     x0: float = 0.0,
-    y_span: tuple = (0.0, 10.0),
+    y_span: Coordinates = (0.0, 10.0),
     thickness: float = 0.50,
     min_lb: float = 0.0,
     nx: int = 20,
     ny: int = 10,
-):
+) -> tuple[Mesh, Mesh, Mesh]:
     """Create an envelope for a barrel vault (semi-circular arch) geometry with given parameters.
 
     Parameters
@@ -258,18 +262,25 @@ def barrelvault_bound_react_derivatives(x, y, rise, span, x0, thk, min_lb, fixed
 
 
 class BarrelVaultEnvelope(ParametricEnvelope):
+    """Circular barrel vault spanning in the X direction.
+
+    Geometry is defined by width, span, rise, and the plan origin.
+    Span, height, and thickness use a consistent model length unit. Surface
+    meshes are generated at construction.
+    """
+
     def __init__(
         self,
         rise: float = 1.0,
         span: float = 10.0,
         x0: float = 0.0,
-        y_span: tuple = (0.0, 10.0),
+        y_span: Coordinates = (0.0, 10.0),
         thickness: float = 0.50,
         min_lb: float = 0.0,
         nx: int = 20,
         ny: int = 10,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(thickness=thickness, **kwargs)
         self.rise = rise
         self.span = span
@@ -282,7 +293,7 @@ class BarrelVaultEnvelope(ParametricEnvelope):
         self.update_envelope()  # Generate the intra/extra/middle meshes
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
         data = super().__data__
         data["rise"] = self.rise
         data["span"] = self.span
@@ -293,10 +304,11 @@ class BarrelVaultEnvelope(ParametricEnvelope):
         data["ny"] = self.ny
         return data
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"BarrelVaultEnvelope(name={self.name})"
 
-    def update_envelope(self):
+    def update_envelope(self) -> None:
+        """Regenerate the intrados, extrados, and middle meshes in place."""
         intrados, extrados, middle = barrelvault_envelope(
             rise=self.rise,
             span=self.span,
@@ -311,31 +323,43 @@ class BarrelVaultEnvelope(ParametricEnvelope):
         self.extrados = extrados
         self.middle = middle
 
-    def compute_middle(self, x, y):
+    def compute_middle(self, x: Coordinates, y: Coordinates) -> FloatArray:
+        """Return middle-surface elevations in an (n, 1) array in sample order."""
         return barrelvault_middle(x, y, self.rise, self.span, self.x0, self.min_lb)
 
-    def compute_bounds(self, x, y, thickness=None):
+    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float | None = None) -> tuple[FloatArray, FloatArray]:
+        """Return the upper and lower elevations as two (n, 1) arrays.
+
+        An explicit thickness also updates the stored thickness.
+        """
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return barrelvault_bounds(x, y, self.rise, self.span, self.x0, thickness, self.min_lb)
 
-    def compute_bounds_derivatives(self, x, y, thickness=None):
+    def compute_bounds_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None) -> tuple[FloatArray, FloatArray]:
+        """Return thickness derivatives of the upper and lower elevations.
+
+        The two arrays have shape (n, 1) and are returned upper first.
+        An explicit thickness also updates the stored thickness.
+        """
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return barrelvault_bounds_derivatives(x, y, self.rise, self.span, self.x0, thickness, self.min_lb)
 
-    def compute_bound_react(self, x, y, thickness=None, fixed=None):
+    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> None:
+        """Reaction bounds are currently unimplemented and return `None`."""
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return barrelvault_bound_react(x, y, self.rise, self.span, self.x0, thickness, self.min_lb, fixed)
 
-    def compute_bound_react_derivatives(self, x, y, thickness=None, fixed=None):
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> None:
+        """Reaction-bound thickness derivatives are currently unimplemented and return `None`."""
         if thickness is None:
             thickness = self.thickness
         else:

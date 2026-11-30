@@ -7,12 +7,21 @@ from compas_tna.diagrams import FormDiagram
 
 
 class ForceDiagram(Diagram):
-    """Class representing a TNA force diagram.
+    """Planar force diagram paired with a TNA form diagram.
+
+    Parameters
+    ----------
+    *args : Any
+        Positional arguments forwarded to the mesh constructor.
+    name : str, optional
+        Name for the diagram.
+    **kwargs : Any
+        Keyword arguments forwarded to the mesh constructor.
 
     Attributes
     ----------
-    primal : :class:`compas_tna.diagrams.FormDiagram`
-        The TNA form diagram corresponding to the force diagram.
+    primal : FormDiagram or None
+        The linked form diagram, if created from one.
 
     Notes
     -----
@@ -27,7 +36,7 @@ class ForceDiagram(Diagram):
 
     """
 
-    def __init__(self, *args, name="ForceDiagram", **kwargs):
+    def __init__(self, *args: Any, name: str = "ForceDiagram", **kwargs: Any) -> None:
         super().__init__(*args, name=name, **kwargs)
 
         self.primal = None
@@ -59,13 +68,14 @@ class ForceDiagram(Diagram):
 
         Parameters
         ----------
-        formdiagram : :class:`compas_tna.diagrams.FormDiagram`
-            A form diagram instance.
+        formdiagram : FormDiagram
+            A form diagram with its boundary faces prepared.
 
         Returns
         -------
-        :class:`compas_tna.diagrams.ForceDiagram`
-            The dual force diagram.
+        ForceDiagram
+            The planar dual. The two diagrams reference each other through
+            `primal` and `dual`.
 
         """
         dual: ForceDiagram = formdiagram.dual_diagram(cls)  # type: ignore
@@ -118,18 +128,18 @@ class ForceDiagram(Diagram):
         return uv_index
 
     def ordered_edges(self, form: FormDiagram) -> list[tuple[int, int]]:
-        """Construct an edge list in which the edges are ordered
-        according to the ordering of edges in a corresponding list of form diagram edges.
+        """Return the force edges in the order of the form's structural edges.
 
         Parameters
         ----------
-        form : :class:`compas_tna.diagrams.FormDiagram`, optional
-            The form diagram according to which the edges should be ordered.
+        form : FormDiagram
+            The corresponding form diagram. Edges marked `_is_edge=False`
+            are excluded.
 
         Returns
         -------
-        list
-            A list of edge uv tuples.
+        list[tuple[int, int]]
+            Force edge pairs in the order of the corresponding form edges.
 
         """
         uv_index = self.uv_index(form=form)
@@ -138,7 +148,7 @@ class ForceDiagram(Diagram):
         return edges
 
     def form_edge_attribute(self, form: FormDiagram, edge: tuple[int, int], name: str, value: Any = None) -> Any:
-        """Get or set the attribute value of the corresponding edge in the form diagam.
+        """Get or set an attribute on the form edge dual to a force edge.
 
         Parameters
         ----------
@@ -149,7 +159,7 @@ class ForceDiagram(Diagram):
         name : str
             The name of the attribute.
         value : Any, optional
-            A new value.
+            A new value. Pass `None` to read the attribute.
 
         Returns
         -------

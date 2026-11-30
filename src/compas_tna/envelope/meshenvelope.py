@@ -1,5 +1,10 @@
 import math
+from collections.abc import Sequence
+from typing import Any
+from typing import Literal
+from typing import Never
 from typing import Optional
+from typing import Self
 
 import numpy as np
 from compas_cgal.projection import pull_points_on_mesh
@@ -10,6 +15,7 @@ from numpy import nan
 from scipy.interpolate import griddata
 
 from compas.datastructures import Mesh
+from compas_tna._typing import Coordinates
 from compas_tna.diagrams import FormDiagram
 from compas_tna.envelope import Envelope
 
@@ -263,9 +269,23 @@ def pattern_inverse_height_thickness(pattern: Mesh, tmin: Optional[float] = None
 
 
 class MeshEnvelope(Envelope):
-    """An Envelope defined by meshes at intrados and extrados."""
+    """Envelope sampled from intrados, extrados, and middle meshes.
 
-    def __init__(self, intrados: Mesh = None, extrados: Mesh = None, middle: Mesh = None, fill: Mesh = None, thickness: float = 0.5, **kwargs):
+    Use the factories to build the missing surfaces from paired meshes or a
+    middle mesh. Lengths and thicknesses use the same model unit. The mesh
+    operations project onto surfaces and write loads, bounds, or targets
+    onto form diagrams in place.
+    """
+
+    def __init__(
+        self,
+        intrados: Mesh | None = None,
+        extrados: Mesh | None = None,
+        middle: Mesh | None = None,
+        fill: Mesh | None = None,
+        thickness: float = 0.5,
+        **kwargs: Any,
+    ) -> None:
         super().__init__(**kwargs)
 
         self.intrados = intrados
@@ -276,11 +296,11 @@ class MeshEnvelope(Envelope):
         # Thickness property
         self._thickness = thickness
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"MeshEnvelope(name={self.name})"
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
         data = super().__data__
         data["intrados"] = self.intrados
         data["extrados"] = self.extrados
@@ -294,7 +314,7 @@ class MeshEnvelope(Envelope):
     # =============================================================================
 
     @classmethod
-    def from_meshes(cls, intrados: Mesh, extrados: Mesh, middle: Optional[Mesh] = None) -> "Envelope":
+    def from_meshes(cls, intrados: Mesh, extrados: Mesh, middle: Mesh | None = None) -> Self:
         """Construct an envelope from intrados and extrados meshes.
 
         Parameters
@@ -322,7 +342,7 @@ class MeshEnvelope(Envelope):
         return envelope
 
     @classmethod
-    def from_middle_mesh(cls, mesh: Mesh, thickness: Optional[float] = None) -> "Envelope":
+    def from_middle_mesh(cls, mesh: Mesh, thickness: float | None = None) -> Self:
         """Construct an envelope from a mesh with specified thickness.
 
         Parameters
@@ -352,7 +372,7 @@ class MeshEnvelope(Envelope):
         return envelope
 
     @classmethod
-    def from_formdiagram(cls, formdiagram: FormDiagram, thickness: Optional[float] = None) -> "Envelope":
+    def from_formdiagram(cls, formdiagram: FormDiagram, thickness: float | None = None) -> Self:
         """Construct an envelope from a FormDiagram with specified thickness.
 
         Parameters
@@ -500,12 +520,12 @@ class MeshEnvelope(Envelope):
         return total_selfweight
 
     def compute_area(self) -> float:
-        """Compute and returns the total selfweight of the structure based on the area and thickness in the data.
+        """Compute the area of the middle mesh in squared model length units.
 
         Returns
         -------
         float
-            The total selfweight of the structure.
+            The middle mesh area.
         """
         if self.middle is None:
             raise ValueError("Middle mesh is not available. Cannot compute area.")
@@ -516,7 +536,7 @@ class MeshEnvelope(Envelope):
     # Loads operations
     # =============================================================================
 
-    def apply_selfweight_to_formdiagram(self, formdiagram: FormDiagram, normalize=True) -> None:
+    def apply_selfweight_to_formdiagram(self, formdiagram: FormDiagram, normalize: bool = True) -> None:
         """Apply selfweight to the nodes of a form diagram based on the middle surface and local thicknesses.
 
         Parameters
@@ -696,18 +716,16 @@ class MeshEnvelope(Envelope):
                 formdiagram.vertex_attribute(vertex, "target", z_target)
 
     def apply_reaction_bounds_to_formdiagram(self, formdiagram: FormDiagram) -> None:
-        """Apply reaction bounds to a form diagram based on the Envelope middle surface.
-
-        This method projects the form diagram onto the Envelope middle surface
-        and assigns the heights to 'target' property. This assignment can later be used to compute a bestfit optimization.
-        """
+        """Leave reaction bounds untouched. Mesh-based bounds are unimplemented."""
 
         # if not self.callable_bound_react:
         #     raise ValueError("Callable bound reaction is not set. Please set this limit manually.")
 
         ## TODO: Implement this
 
-    def sync_thickness_to_formdiagram(self, formdiagram: FormDiagram, method="linear", extrapolate=True) -> None:
+    def sync_thickness_to_formdiagram(
+        self, formdiagram: FormDiagram, method: Literal["linear", "nearest", "cubic"] = "linear", extrapolate: bool = True
+    ) -> None:
         """Synchronize thickness attributes from middle mesh to form diagram using continuous interpolation.
 
         This method creates a continuous thickness map from the middle mesh and interpolates
@@ -715,9 +733,19 @@ class MeshEnvelope(Envelope):
         even when the middle mesh and form diagram have different topologies.
 
         Parameters
-        -------
+        ----------
         formdiagram : FormDiagram
-            The form diagram to sync thickness to.
+            The form diagram whose vertex thickness attributes are updated.
+        method : {"linear", "nearest", "cubic"}, optional
+            The SciPy interpolation method used in plan.
+        extrapolate : bool, optional
+            Compatibility argument. Where interpolation yields a missing value,
+            the method uses the envelope's default thickness.
+
+        Raises
+        ------
+        ValueError
+            If the middle mesh or necessary sample attributes are missing.
         """
         if self.middle is None:
             raise ValueError("Middle mesh must be set to sync thickness.")
@@ -759,17 +787,22 @@ class MeshEnvelope(Envelope):
                 thickness_value = self._thickness
             formdiagram.vertex_attribute(vertex, "thickness", thickness_value)
 
-    def compute_middle(self, x, y):
+    def compute_middle(self, x: Coordinates, y: Coordinates) -> Never:
+        """Raise `NotImplementedError`. Use the mesh projection operations."""
         raise NotImplementedError("Implement compute_middle for specific envelope type.")
 
-    def compute_bounds(self, x, y, thickness):
+    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float) -> Never:
+        """Raise `NotImplementedError`. Use `apply_bounds_to_formdiagram`."""
         raise NotImplementedError("Implement compute_bounds for specific envelope type.")
 
-    def compute_bounds_derivatives(self, x, y):
+    def compute_bounds_derivatives(self, x: Coordinates, y: Coordinates) -> Never:
+        """Raise `NotImplementedError`. Mesh bounds have no analytical derivative."""
         raise NotImplementedError("Implement compute_bounds_derivatives for specific envelope type.")
 
-    def compute_bound_react(self, x, y, thickness, fixed):
+    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float, fixed: Sequence[int]) -> Never:
+        """Raise `NotImplementedError` for analytical mesh reaction bounds."""
         raise NotImplementedError("Implement compute_bound_react for specific envelope type.")
 
-    def compute_bound_react_derivatives(self, x, y, thickness, fixed):
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float, fixed: Sequence[int]) -> Never:
+        """Raise `NotImplementedError` for analytical mesh reaction derivatives."""
         raise NotImplementedError("Implement compute_bound_react_derivatives for specific envelope type.")

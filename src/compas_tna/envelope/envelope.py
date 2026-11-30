@@ -1,16 +1,32 @@
-from typing import Optional
-from typing import Tuple
-
-import numpy as np
+from typing import Any
 
 from compas.data import Data
+from compas_tna._typing import Coordinates
+from compas_tna._typing import FloatArray
 from compas_tna.diagrams import FormDiagram
 
 
 class Envelope(Data):
-    """Pure geometric envelope representing masonry structure boundaries."""
+    """Base envelope for the boundaries of a masonry structure.
 
-    def __init__(self, rho: Optional[float] = 20.0, rho_fill: Optional[float] = 14.0, is_parametric: bool = False, **kwargs):
+    Parameters
+    ----------
+    rho : float or None, optional
+        Masonry weight per unit volume. Defaults to 20.
+    rho_fill : float or None, optional
+        Fill weight per unit volume. Defaults to 14.
+    is_parametric : bool, optional
+        Whether the envelope is generated from geometric parameters.
+    **kwargs : Any
+        Keyword arguments forwarded to COMPAS Data.
+
+    Notes
+    -----
+    Use a concrete envelope to evaluate geometry or assign loads. The base
+    evaluation methods raise `NotImplementedError`.
+    """
+
+    def __init__(self, rho: float | None = 20.0, rho_fill: float | None = 14.0, is_parametric: bool = False, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.rho = rho
@@ -24,14 +40,14 @@ class Envelope(Data):
         self._total_selfweight = 0.0
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
         data = {}
         data["rho"] = self.rho
         data["rho_fill"] = self.rho_fill
         data["is_parametric"] = self.is_parametric
         return data
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"Envelope(name={self.name})"
 
     # =============================================================================
@@ -39,25 +55,29 @@ class Envelope(Data):
     # =============================================================================
 
     @property
-    def area(self):
+    def area(self) -> float:
+        """Surface area in squared model length units."""
         if not self._area:
             self._area = self.compute_area()
         return self._area
 
     @property
-    def volume(self):
+    def volume(self) -> float:
+        """Masonry volume in cubed model length units."""
         if not self._volume:
             self._volume = self.compute_volume()
         return self._volume
 
     @property
-    def selfweight(self):
+    def selfweight(self) -> float:
+        """Total masonry weight in model force units."""
         if not self._total_selfweight:
             self._total_selfweight = self.compute_selfweight()
         return self._total_selfweight
 
     @property
     def is_parametric(self) -> bool:
+        """Whether this envelope is generated from geometric parameters."""
         return self._is_parametric
 
     @is_parametric.setter
@@ -93,7 +113,7 @@ class Envelope(Data):
         raise NotImplementedError("Implement apply_selfweight_to_formdiagram for specific envelope type.")
 
     def apply_fill_weight_to_formdiagram(self, formdiagram: FormDiagram) -> None:
-        """Apply selfweight to the nodes of a form diagram based on the appropriate method."""
+        """Add the weight of the fill to the loads already on a form diagram."""
 
         raise NotImplementedError("Implement apply_fill_weight_to_formdiagram for specific envelope type.")
 
@@ -116,27 +136,34 @@ class Envelope(Data):
     # Numerical methods to be implemented at sub classes
     # =============================================================================
 
-    def compute_middle(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-        """Compute the middle of the envelope based on the appropriate method."""
+    def compute_middle(self, x: Coordinates, y: Coordinates) -> FloatArray:
+        """Evaluate the middle-surface elevations in sample order.
+
+        Pass matching one-dimensional arrays or sequences of plan coordinates
+        in model length units. The result has shape (n, 1).
+        """
 
         raise NotImplementedError("Implement compute_middle for specific envelope type.")
 
-    def compute_bounds(self, x: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """Compute the upper and lower bounds of the envelope based on the appropriate method."""
+    def compute_bounds(self, x: Coordinates, y: Coordinates) -> tuple[FloatArray, FloatArray]:
+        """Evaluate upper and lower elevations at matching plan samples.
+
+        Both arrays have shape (n, 1). The upper array is returned first.
+        """
 
         raise NotImplementedError("Implement compute_bounds for specific envelope type.")
 
-    def compute_bounds_derivatives(self, x: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
-        """Compute the upper and lower bounds  derivativesof the envelope based on the appropriate method."""
+    def compute_bounds_derivatives(self, x: Coordinates, y: Coordinates) -> tuple[FloatArray, ...]:
+        """Evaluate derivatives of the upper and lower bounds in sample order."""
 
         raise NotImplementedError("Implement compute_bounds_derivatives for specific envelope type.")
 
-    def compute_bound_react(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-        """Compute the reaction bounds of the envelope based on the appropriate method."""
+    def compute_bound_react(self, x: Coordinates, y: Coordinates) -> FloatArray | None:
+        """Evaluate support reaction bounds when the envelope provides them."""
 
         raise NotImplementedError("Implement compute_bound_react for specific envelope type.")
 
-    def compute_bound_react_derivatives(self, x: np.ndarray, y: np.ndarray) -> np.ndarray:
-        """Compute the bound_react_derivatives of the envelope based on the appropriate method."""
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates) -> FloatArray | None:
+        """Evaluate reaction-bound derivatives when the envelope provides them."""
 
         raise NotImplementedError("Implement compute_bound_react_derivatives for specific envelope type.")

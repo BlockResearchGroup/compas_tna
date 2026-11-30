@@ -1,22 +1,26 @@
 import math
+from collections.abc import Sequence
+from typing import Any
 
 from numpy import array
 from numpy import ones
 from numpy import zeros
 
 from compas.datastructures import Mesh
+from compas_tna._typing import Coordinates
+from compas_tna._typing import FloatArray
 from compas_tna.diagrams.diagram_rectangular import create_cross_mesh
 from compas_tna.envelope.parametricenvelope import ParametricEnvelope
 
 
 def pavillionvault_envelope(
-    x_span: tuple = (0.0, 10.0),
-    y_span: tuple = (0.0, 10.0),
+    x_span: Coordinates = (0.0, 10.0),
+    y_span: Coordinates = (0.0, 10.0),
     thickness: float = 0.50,
     min_lb: float = 0.0,
     n: int = 100,
     spr_angle: float = 0.0,
-):
+) -> tuple[Mesh, Mesh, Mesh]:
     """Create an envelope for a pavillion vault geometry with given parameters.
 
     Parameters
@@ -390,16 +394,23 @@ def pavillionvault_bound_react_derivatives(x, y, thk, fixed, x_span=(0.0, 10.0),
 
 
 class PavillionVaultEnvelope(ParametricEnvelope):
+    """Pavilion vault over a rectangular plan.
+
+    Geometry is defined by the X and Y spans, mesh resolution, and springing angle in degrees.
+    Span, height, and thickness use a consistent model length unit. Surface
+    meshes are generated at construction.
+    """
+
     def __init__(
         self,
-        x_span: tuple = (0.0, 10.0),
-        y_span: tuple = (0.0, 10.0),
+        x_span: Coordinates = (0.0, 10.0),
+        y_span: Coordinates = (0.0, 10.0),
         thickness: float = 0.50,
         min_lb: float = 0.0,
         n: int = 100,
         spr_angle: float = 0.0,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(thickness=thickness, **kwargs)
         self.x_span = x_span
         self.y_span = y_span
@@ -410,7 +421,7 @@ class PavillionVaultEnvelope(ParametricEnvelope):
         self.update_envelope()  # Generate the intra/extra/middle meshes
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
         data = super().__data__
         data["x_span"] = self.x_span
         data["y_span"] = self.y_span
@@ -419,10 +430,11 @@ class PavillionVaultEnvelope(ParametricEnvelope):
         data["spr_angle"] = self.spr_angle
         return data
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"PavillionVaultEnvelope(name={self.name})"
 
-    def update_envelope(self):
+    def update_envelope(self) -> None:
+        """Regenerate the intrados, extrados, and middle meshes in place."""
         intrados, extrados, middle = pavillionvault_envelope(
             x_span=self.x_span, y_span=self.y_span, thickness=self.thickness, min_lb=self.min_lb, n=self.n, spr_angle=self.spr_angle
         )
@@ -430,31 +442,49 @@ class PavillionVaultEnvelope(ParametricEnvelope):
         self.extrados = extrados
         self.middle = middle
 
-    def compute_middle(self, x, y):
+    def compute_middle(self, x: Coordinates, y: Coordinates) -> FloatArray:
+        """Return middle-surface elevations in an (n, 1) array in sample order."""
         return pavillionvault_middle(x, y, x_span=self.x_span, y_span=self.y_span, spr_angle=self.spr_angle, tol=1e-6)
 
-    def compute_bounds(self, x, y, thickness=None):
+    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float | None = None) -> tuple[FloatArray, FloatArray]:
+        """Return the upper and lower elevations as two (n, 1) arrays.
+
+        An explicit thickness also updates the stored thickness.
+        """
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return pavillionvault_bounds(x, y, thickness, self.min_lb, x_span=self.x_span, y_span=self.y_span, spr_angle=self.spr_angle, tol=1e-6)
 
-    def compute_bounds_derivatives(self, x, y, thickness=None):
+    def compute_bounds_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None) -> tuple[FloatArray, FloatArray]:
+        """Return thickness derivatives of the upper and lower elevations.
+
+        The two arrays have shape (n, 1) and are returned upper first.
+        An explicit thickness also updates the stored thickness.
+        """
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return pavillionvault_bounds_derivatives(x, y, thickness, self.min_lb, x_span=self.x_span, y_span=self.y_span, tol=1e-6)
 
-    def compute_bound_react(self, x, y, thickness=None, fixed=None):
+    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray:
+        """Evaluate reaction bounds for the pavilion vault.
+
+        This entry point currently raises `TypeError` because it passes an
+        unsupported tolerance to the pavilion reaction helper."""
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return pavillionvault_bound_react(x, y, thickness, fixed, x_span=self.x_span, y_span=self.y_span, tol=1e-6)
 
-    def compute_bound_react_derivatives(self, x, y, thickness=None, fixed=None):
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray:
+        """Evaluate reaction-bound thickness derivatives for the pavilion vault.
+
+        This entry point currently raises `TypeError` because it passes an
+        unsupported tolerance to the pavilion reaction helper."""
         if thickness is None:
             thickness = self.thickness
         else:

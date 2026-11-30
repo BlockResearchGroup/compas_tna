@@ -5,20 +5,20 @@ from compas.geometry import angle_vectors
 class Diagram(Mesh):
     """Base diagram implementing attributes shared between the form and force diagram."""
 
-    def corner_vertices(self, tol=160):
+    def corner_vertices(self, tol: float = 160) -> list[int]:
         """Identify the corner vertices on the boundary.
 
         Parameters
         ----------
         tol : float, optional
-            The threshold value for the angle in degrees formed between two edges
-            at a vertex on the boundary for it to be considered a corner.
-            Vertices with smaller angles than the threshold are considered a corner.
+            Boundary angle threshold in degrees. Boundary vertices of degree two
+            are always included. Other boundary vertices are included when the
+            angle between their boundary edges is smaller than this threshold.
 
         Returns
         -------
         vertices : list[int]
-            The list of vertices filtered as corners.
+            Corner vertex keys in boundary iteration order.
 
         """
         vertices = []

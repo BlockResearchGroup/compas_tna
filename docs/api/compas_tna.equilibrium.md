@@ -1,5 +1,9 @@
 # Equilibrium
 
+Use consistent units for geometry and loads. Force densities have units of
+force per unit length. The solvers update the input form diagram. The
+horizontal solvers update its paired force diagram as well.
+
 ## Horizontal equilibrium
 
 ::: compas_tna.equilibrium.horizontal_nodal
@@ -10,7 +14,7 @@
     options:
       heading_level: 3
 
-::: compas_tna.equilibrium.horizontal_numpy
+::: compas_tna.equilibrium.horizontal_numpy.horizontal_numpy
     options:
       heading_level: 3
 

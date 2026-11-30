@@ -1,5 +1,4 @@
-from typing import Callable
-from typing import Optional
+from collections.abc import Callable
 
 from compas.geometry import angle_vectors_xy
 from compas_tna.diagrams import ForceDiagram
@@ -13,7 +12,7 @@ def horizontal_nodal(
     force: ForceDiagram,
     alpha: float = 100,
     kmax: int = 100,
-    callback: Optional[Callable] = None,
+    callback: Callable[[int, list[list[float]], list[list[int]]], None] | None = None,
 ) -> None:
     r"""Compute horizontal equilibrium using a node-per-node approach.
 
@@ -30,10 +29,9 @@ def horizontal_nodal(
     kmax : int, optional
         Maximum number of iterations. The default is 100.
     callback : callable, optional
-        A callback function to be called at every iteration of the parallelisation algorithm.
-        The callback should take the current iterand, the coordinates of the form diagram,
-        and the coordinates of the force diagram as input parameters.
-        Default is ``None``.
+        Receives the iteration index, current force-diagram coordinates in the
+        rotated frame, and force edges as pairs of vertex indices. Called only
+        when the force diagram is being updated.
 
     Returns
     -------

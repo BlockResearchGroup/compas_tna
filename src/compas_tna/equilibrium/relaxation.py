@@ -4,20 +4,24 @@ from compas_tna.diagrams import FormDiagram
 
 
 def relax_boundary_openings(form: FormDiagram, fixed: list[int]) -> FormDiagram:
-    """Relax the FormDiagram to create a smooth starting geometry with inward curving unsupported boundaries.
+    """Relax a form diagram with the force-density method.
 
     Parameters
     ----------
-    form : :class:`Formdiagram`
-        The FormDiagram.
+    form : FormDiagram
+        The input diagram with vertex loads and mesh edge force densities set.
     fixed : list[int]
-        The fixed vertices of the diagram.
+        Keys of vertices whose coordinates are held fixed.
 
     Returns
     -------
-    :class:`FormDiagram`
-        The diagram is updated in place, but the updated diagram is also returned
-        for compatibility with RPC calls.
+    FormDiagram
+        The input diagram with its vertex coordinates updated in place.
+
+    Notes
+    -----
+    The solve uses every mesh edge. Each independently connected component
+    needs fixed vertices for a unique equilibrium solution.
 
     """
     k_i = form.vertex_index()

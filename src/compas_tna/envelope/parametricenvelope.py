@@ -1,23 +1,33 @@
+from collections.abc import Sequence
+from typing import Any
+
 import numpy as np
 
+from compas_tna._typing import Coordinates
+from compas_tna._typing import FloatArray
 from compas_tna.diagrams import FormDiagram
 from compas_tna.envelope import Envelope
 
 
 class ParametricEnvelope(Envelope):
-    """Pure geometric envelope representing masonry structure boundaries created parametrically."""
+    """Base class for envelopes generated from geometric parameters.
 
-    def __init__(self, thickness: float = 0.50, **kwargs):
+    Concrete subclasses provide the middle, intrados, and extrados surfaces
+    and implement the analytical evaluations. Use matching X and Y samples
+    in model length units. Bounds are returned upper first.
+    """
+
+    def __init__(self, thickness: float = 0.50, **kwargs: Any) -> None:
         super().__init__(**kwargs)
 
         self.is_parametric = True
         self._thickness = thickness
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"ParametricEnvelope(name={self.name})"
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
         data = super().__data__
         data["thickness"] = self._thickness
         return data
@@ -76,12 +86,12 @@ class ParametricEnvelope(Envelope):
         return self.compute_area() * self.thickness
 
     def compute_selfweight(self) -> float:
-        """Compute and returns the total selfweight of the structure based on the area and thickness in the data.
+        """Compute masonry volume times weight per unit volume.
 
         Returns
         -------
         float
-            The total selfweight of the structure.
+            Total masonry weight in model force units.
 
         """
         if self.middle is None:
@@ -90,12 +100,12 @@ class ParametricEnvelope(Envelope):
         return self.compute_volume() * self.rho
 
     def compute_area(self) -> float:
-        """Compute and returns the total selfweight of the structure based on the area and thickness in the data.
+        """Compute the area of the middle surface.
 
         Returns
         -------
         float
-            The total selfweight of the structure.
+            Area in squared model length units.
         """
         if self.middle is None:
             self.update_envelope()
@@ -106,7 +116,7 @@ class ParametricEnvelope(Envelope):
     # TNA-specific operations (accept formdiagram as parameter)
     # =============================================================================
 
-    def apply_selfweight_to_formdiagram(self, formdiagram: FormDiagram, normalize=True) -> None:
+    def apply_selfweight_to_formdiagram(self, formdiagram: FormDiagram, normalize: bool = True) -> None:
         """Apply selfweight to the nodes of a form diagram based on the middle surface and local thicknesses.
 
         Parameters
@@ -119,7 +129,7 @@ class ParametricEnvelope(Envelope):
         Returns
         -------
         None
-            The FormDiagram is modified in place
+            The form diagram's vertical loads are overwritten in place.
 
         """
         # Step 2: Compute the selfweight of the shell
@@ -182,7 +192,7 @@ class ParametricEnvelope(Envelope):
         # TODO: Future Cached properties could be added here
 
     def apply_target_heights_to_formdiagram(self, formdiagram: FormDiagram) -> None:
-        """Apply target heights to a form diagram based on the Envelope middle surface.
+        """Set the form diagram's vertex elevations to the middle surface.
 
         Parameters
         ----------
@@ -192,7 +202,7 @@ class ParametricEnvelope(Envelope):
         Returns
         -------
         None
-            The FormDiagram is modified in place.
+            The vertex `z` attribute is overwritten in place.
         """
 
         xy = np.array(formdiagram.vertices_attributes("xy"))
@@ -220,17 +230,22 @@ class ParametricEnvelope(Envelope):
         for i, key in enumerate(fixed):
             formdiagram.vertex_attribute(key, "b", bound_react[i])
 
-    def compute_middle(self, x, y):
+    def compute_middle(self, x: Coordinates, y: Coordinates) -> FloatArray:
+        """Return the middle elevation at each of the matching plan samples."""
         raise NotImplementedError("Implement compute_middle for specific envelope type.")
 
-    def compute_bounds(self, x, y, thickness):
+    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float) -> tuple[FloatArray, FloatArray]:
+        """Return upper and lower elevations, each as an (n, 1) array."""
         raise NotImplementedError("Implement compute_bounds for specific envelope type.")
 
-    def compute_bounds_derivatives(self, x, y):
+    def compute_bounds_derivatives(self, x: Coordinates, y: Coordinates) -> tuple[FloatArray, ...]:
+        """Return analytical bound derivatives for the concrete envelope."""
         raise NotImplementedError("Implement compute_bounds_derivatives for specific envelope type.")
 
-    def compute_bound_react(self, x, y, thickness, fixed):
+    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float, fixed: Sequence[int]) -> FloatArray | None:
+        """Evaluate reaction bounds in the order of the support indices."""
         raise NotImplementedError("Implement compute_bound_react for specific envelope type.")
 
-    def compute_bound_react_derivatives(self, x, y, thickness, fixed):
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float, fixed: Sequence[int]) -> FloatArray | None:
+        """Evaluate reaction-bound derivatives in support order."""
         raise NotImplementedError("Implement compute_bound_react_derivatives for specific envelope type.")

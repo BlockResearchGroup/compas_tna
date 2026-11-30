@@ -1,3 +1,4 @@
+from typing import Any
 from typing import Generator
 from typing import Optional
 from typing import Type
@@ -6,6 +7,7 @@ from compas.datastructures import Graph
 from compas.datastructures import Mesh
 from compas.geometry import Vector
 from compas.itertools import pairwise
+from compas_tna._typing import Coordinates
 from compas_tna.diagrams import Diagram
 
 from .diagram_arch import create_arch_linear_equally_spaced_mesh
@@ -23,7 +25,16 @@ from .diagram_rectangular import create_parametric_fan_mesh
 
 
 class FormDiagram(Diagram):
-    r"""Class representing a TNA form diagram.
+    r"""Planar network topology and three-dimensional thrust geometry.
+
+    Parameters
+    ----------
+    *args : Any
+        Positional arguments forwarded to the mesh constructor.
+    name : str, optional
+        Name for the diagram.
+    **kwargs : Any
+        Keyword arguments forwarded to the mesh constructor.
 
     Notes
     -----
@@ -65,7 +76,7 @@ class FormDiagram(Diagram):
 
     """
 
-    def __init__(self, *args, name="FormDiagram", **kwargs):
+    def __init__(self, *args: Any, name: str = "FormDiagram", **kwargs: Any) -> None:
         super().__init__(*args, name=name, **kwargs)
 
         self.dual = None
@@ -138,7 +149,7 @@ face degree: {}/{}
         lines: list[list[list[float]]],
         delete_boundary_face: bool = True,
         precision: Optional[int] = None,
-        **kwargs,
+        **kwargs: Any,
     ) -> "FormDiagram":
         """Construct a FormDiagram from a list of lines described by start and end point coordinates.
 
@@ -149,9 +160,11 @@ face degree: {}/{}
         delete_boundary_face : bool, optional
             Set ``True`` to delete the face on the outside of the boundary, ``False`` to keep it.
             Default is ``True``.
-        precision: int, optional
-            The precision of the geometric map that is used to connect the lines.
-            If not specified, `compas.geometry.TOL.precision` will be used.
+        precision : int, optional
+            Coordinate precision used to identify coincident endpoints. By
+            default, the current COMPAS tolerance precision is used.
+        **kwargs : Any
+            Pass `name` to set the resulting diagram's name.
 
         Returns
         -------
@@ -201,7 +214,7 @@ face degree: {}/{}
     # --------------------------------------------------------------------------
 
     @classmethod
-    def create_cross(cls, x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10, supports="corners") -> "FormDiagram":
+    def create_cross(cls, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), n: int = 10, supports: str = "corners") -> "FormDiagram":
         """Construct a FormDiagram based on cross discretisation with orthogonal arrangement and quad diagonals.
 
         Parameters
@@ -228,7 +241,7 @@ face degree: {}/{}
         return form
 
     @classmethod
-    def create_fan(cls, x_span=(0.0, 10.0), y_span=(0.0, 10.0), n_fans=10, n_hoops=10, supports="corners") -> "FormDiagram":
+    def create_fan(cls, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), n_fans: int = 10, n_hoops: int = 10, supports: str = "corners") -> "FormDiagram":
         """Construct a FormDiagram based on fan discretisation with straight lines to the corners.
 
         Parameters
@@ -257,7 +270,14 @@ face degree: {}/{}
         return form
 
     @classmethod
-    def create_parametric_fan(cls, x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10, lambd=0.5, supports="corners") -> "FormDiagram":
+    def create_parametric_fan(
+        cls,
+        x_span: Coordinates = (0.0, 10.0),
+        y_span: Coordinates = (0.0, 10.0),
+        n: int = 10,
+        lambd: float = 0.5,
+        supports: str = "corners",
+    ) -> "FormDiagram":
         """Construct a FormDiagram envelope that includes fan and cross diagrams. The diagram is modified by the parameter lambda.
 
         Parameters
@@ -286,7 +306,7 @@ face degree: {}/{}
         return form
 
     @classmethod
-    def create_cross_with_diagonal(cls, x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10, supports="corners") -> "FormDiagram":
+    def create_cross_with_diagonal(cls, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), n: int = 10, supports: str = "corners") -> "FormDiagram":
         """Construct a FormDiagram based on cross discretisation with diagonal lines.
 
         Parameters
@@ -313,7 +333,7 @@ face degree: {}/{}
         return form
 
     @classmethod
-    def create_ortho(cls, x_span=(0.0, 10.0), y_span=(0.0, 10.0), nx=10, ny=10, supports="corners") -> "FormDiagram":
+    def create_ortho(cls, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), nx: int = 10, ny: int = 10, supports: str = "corners") -> "FormDiagram":
         """Construct a FormDiagram based on orthogonal discretisation.
 
         Parameters
@@ -342,7 +362,16 @@ face degree: {}/{}
         return form
 
     @classmethod
-    def create_circular_radial(cls, center=(5.0, 5.0), radius=5.0, n_hoops=8, n_parallels=20, r_oculus=0.0, diagonal=False, diagonal_type="split") -> "FormDiagram":
+    def create_circular_radial(
+        cls,
+        center: Coordinates = (5.0, 5.0),
+        radius: float = 5.0,
+        n_hoops: int = 8,
+        n_parallels: int = 20,
+        r_oculus: float = 0.0,
+        diagonal: bool = False,
+        diagonal_type: str = "split",
+    ) -> "FormDiagram":
         """Construct a circular radial FormDiagram with hoops not equally spaced in plan.
 
         Parameters
@@ -383,7 +412,16 @@ face degree: {}/{}
         return form
 
     @classmethod
-    def create_circular_radial_spaced(cls, center=(5.0, 5.0), radius=5.0, n_hoops=8, n_parallels=20, r_oculus=0.0, diagonal=False, diagonal_type="split") -> "FormDiagram":
+    def create_circular_radial_spaced(
+        cls,
+        center: Coordinates = (5.0, 5.0),
+        radius: float = 5.0,
+        n_hoops: int = 8,
+        n_parallels: int = 20,
+        r_oculus: float = 0.0,
+        diagonal: bool = False,
+        diagonal_type: str = "split",
+    ) -> "FormDiagram":
         """Construct a circular radial FormDiagram with hoops not equally spaced in plan,
         but equally spaced with regards to the projection on a hemisphere.
 
@@ -426,7 +464,7 @@ face degree: {}/{}
         return form
 
     @classmethod
-    def create_circular_spiral(cls, center=(5.0, 5.0), radius=5.0, n_hoops=8, n_parallels=20, r_oculus=0.0) -> "FormDiagram":
+    def create_circular_spiral(cls, center: Coordinates = (5.0, 5.0), radius: float = 5.0, n_hoops: int = 8, n_parallels: int = 20, r_oculus: float = 0.0) -> "FormDiagram":
         """Construct a circular spiral FormDiagram with hoops not equally spaced in plan,
         but equally spaced with regards to the projection on a hemisphere.
 
@@ -525,7 +563,7 @@ face degree: {}/{}
     # Helpers to create form diagrams from templates
     # --------------------------------------------------------------------------
 
-    def assign_support_type(self, support_type: str = "corners"):
+    def assign_support_type(self, support_type: str = "corners") -> None:
         """Assign supports to the form diagram.
 
         Parameters
@@ -535,7 +573,13 @@ face degree: {}/{}
 
         Notes
         -----
-        If the supports are assigned to "all", the supports are assigned to the vertices on the first boundary of the form diagram.
+        `"all"` marks vertices on the first boundary. `"corners"` marks only
+        corner vertices. Existing support flags on other vertices are preserved.
+
+        Raises
+        ------
+        ValueError
+            If the support type is unknown.
 
         """
         if support_type == "all":
@@ -728,8 +772,13 @@ face degree: {}/{}
     # boundary conditions
     # --------------------------------------------------------------------------
 
-    def update_boundaries(self):
-        """Update the boundaries to add outside faces."""
+    def update_boundaries(self) -> None:
+        """Prepare boundary faces before building the dual force diagram.
+
+        This modifies the form diagram in place. It replaces existing unloaded
+        boundary faces, removes unused vertices, and marks supported boundary
+        edges as non-structural. Boundary faces are stored with `_is_loaded=False`.
+        """
         # reset edges: set all edges _is_edge=True
         self.edges_attribute(name="_is_edge", value=True)
         # reset faces: delete all faces where _is_loaded=False

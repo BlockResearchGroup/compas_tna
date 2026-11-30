@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Set the distribution version in `pyproject.toml` and read it from installed metadata at runtime.
 * Run the supported Python matrix for release validation and check Python 2 compatibility patterns in CI.
 * Migrate the documentation and API reference to MkDocs Material and add a tested headless equilibrium example.
+* Complete the API annotations and update reference contracts for diagrams, loads, envelope evaluation, and equilibrium. The generated reference shows signature annotations.
 
 ### Removed
 

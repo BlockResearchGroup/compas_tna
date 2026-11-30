@@ -1,21 +1,25 @@
 import math
+from collections.abc import Sequence
+from typing import Any
 
 from numpy import array
 from numpy import ones
 from numpy import zeros
 
 from compas.datastructures import Mesh
+from compas_tna._typing import Coordinates
+from compas_tna._typing import FloatArray
 from compas_tna.diagrams.diagram_rectangular import create_cross_mesh
 from compas_tna.envelope.parametricenvelope import ParametricEnvelope
 
 
 def crossvault_envelope(
-    x_span: tuple = (0.0, 10.0),
-    y_span: tuple = (0.0, 10.0),
+    x_span: Coordinates = (0.0, 10.0),
+    y_span: Coordinates = (0.0, 10.0),
     thickness: float = 0.50,
     min_lb: float = 0.0,
     n: int = 100,
-):
+) -> tuple[Mesh, Mesh, Mesh]:
     """Create an envelope for a cross vault geometry with given parameters.
 
     Parameters
@@ -391,15 +395,22 @@ def _sqrt(x):
 
 
 class CrossVaultEnvelope(ParametricEnvelope):
+    """Rounded cross vault formed by the intersection of two barrels.
+
+    Geometry is defined by the X and Y spans and mesh resolution.
+    Span, height, and thickness use a consistent model length unit. Surface
+    meshes are generated at construction.
+    """
+
     def __init__(
         self,
-        x_span: tuple = (0.0, 10.0),
-        y_span: tuple = (0.0, 10.0),
+        x_span: Coordinates = (0.0, 10.0),
+        y_span: Coordinates = (0.0, 10.0),
         thickness: float = 0.50,
         min_lb: float = 0.0,
         n: int = 100,
-        **kwargs,
-    ):
+        **kwargs: Any,
+    ) -> None:
         super().__init__(thickness=thickness, **kwargs)
         self.x_span = x_span
         self.y_span = y_span
@@ -409,7 +420,7 @@ class CrossVaultEnvelope(ParametricEnvelope):
         self.update_envelope()  # Generate the intra/extra/middle meshes
 
     @property
-    def __data__(self):
+    def __data__(self) -> dict[str, Any]:
         data = super().__data__
         data["x_span"] = self.x_span
         data["y_span"] = self.y_span
@@ -417,40 +428,56 @@ class CrossVaultEnvelope(ParametricEnvelope):
         data["n"] = self.n
         return data
 
-    def __str__(self):
+    def __str__(self) -> str:
         return f"CrossVaultEnvelope(name={self.name})"
 
-    def update_envelope(self):
+    def update_envelope(self) -> None:
+        """Regenerate the intrados, extrados, and middle meshes in place."""
         intrados, extrados, middle = crossvault_envelope(x_span=self.x_span, y_span=self.y_span, thickness=self.thickness, min_lb=self.min_lb, n=self.n)
         self.intrados = intrados
         self.extrados = extrados
         self.middle = middle
 
-    def compute_middle(self, x, y):
+    def compute_middle(self, x: Coordinates, y: Coordinates) -> FloatArray:
+        """Return middle-surface elevations in an (n, 1) array in sample order."""
         return crossvault_middle(x, y, self.min_lb, self.x_span, self.y_span, tol=1e-6)
 
-    def compute_bounds(self, x, y, thickness=None):
+    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float | None = None) -> tuple[FloatArray, FloatArray]:
+        """Return the upper and lower elevations as two (n, 1) arrays.
+
+        An explicit thickness also updates the stored thickness.
+        """
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return crossvault_bounds(x, y, thickness, self.min_lb, self.x_span, self.y_span, tol=1e-6)
 
-    def compute_bounds_derivatives(self, x, y, thickness=None):
+    def compute_bounds_derivatives(
+        self, x: Coordinates, y: Coordinates, thickness: float | None = None
+    ) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]:
+        """Return thickness and XY derivatives of the upper and lower elevations.
+
+        Arrays are returned in this order: upper/lower thickness, upper X/Y,
+        lower X/Y. Each has shape (n, 1).
+        An explicit thickness also updates the stored thickness.
+        """
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return crossvault_bounds_derivatives(x, y, thickness, self.min_lb, self.x_span, self.y_span, tol=1e-6)
 
-    def compute_bound_react(self, x, y, thickness=None, fixed=None):
+    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> None:
+        """Reaction bounds are currently unimplemented and return `None`."""
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
         return crossvault_bound_react(x, y, thickness, self.min_lb, self.x_span, self.y_span, tol=1e-6)
 
-    def compute_bound_react_derivatives(self, x, y, thickness=None, fixed=None):
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> None:
+        """Reaction-bound thickness derivatives are currently unimplemented and return `None`."""
         if thickness is None:
             thickness = self.thickness
         else:
