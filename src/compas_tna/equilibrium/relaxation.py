@@ -8,9 +8,9 @@ def relax_boundary_openings(form: FormDiagram, fixed: list[int]) -> FormDiagram:
 
     Parameters
     ----------
-    form : FormDiagram
+    form
         The input diagram with vertex loads and mesh edge force densities set.
-    fixed : list[int]
+    fixed
         Keys of vertices whose coordinates are held fixed.
 
     Returns

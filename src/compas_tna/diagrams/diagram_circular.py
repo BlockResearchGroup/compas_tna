@@ -2,26 +2,29 @@ import math
 
 from compas.datastructures import Mesh
 from compas.geometry import intersection_line_line_xy
+from compas_tna._typing import Coordinates
 
 
-def create_circular_radial_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8, n_parallels=20, r_oculus=0.0, diagonal=False, diagonal_type="split") -> Mesh:
+def create_circular_radial_mesh(
+    center: Coordinates = (5.0, 5.0), radius: float = 5.0, n_hoops: int = 8, n_parallels: int = 20, r_oculus: float = 0.0, diagonal: bool = False, diagonal_type: str = "split"
+) -> Mesh:
     """Construct a circular radial FormDiagram with hoops equally spaced in plan.
 
     Parameters
     ----------
-    center : tuple, optional
+    center
         Planar coordinates of the form-diagram (xc, yc), by default (5.0, 5.0)
-    radius : float, optional
+    radius
         Radius of the form diagram, by default 5.0
-    n_hoops : int, optional
+    n_hoops
         Number of hoops of the dome form diagram, by default 8
-    n_parallels : int, optional
+    n_parallels
         Number of parallels of the dome form diagram, by default 20
-    r_oculus : float, optional
+    r_oculus
         Value of the radius of the oculus, if no oculus is present should be set to zero, by default 0.0
-    diagonal : bool, optional
+    diagonal
         Activate diagonal in the quads, by default False
-    diagonal_type : str, optional
+    diagonal_type
         Control how diagonals are placed in the quads Options are ["split", "straight", "right", "left"]
         Default is "split", when the X diagonals will be split at their intersection.
         If "straight", both quad diagonals are added as straight lines.
@@ -30,7 +33,7 @@ def create_circular_radial_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8, n_para
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
 
     """
@@ -39,7 +42,7 @@ def create_circular_radial_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8, n_para
     yc = center[1]
     theta = 2 * math.pi / n_parallels
     r_div = (radius - r_oculus) / n_hoops
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for nr in range(n_hoops + 1):
         for nc in range(n_parallels):
@@ -86,7 +89,10 @@ def create_circular_radial_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8, n_para
                         else:
                             lines.append([[xa, ya, 0.0], [xb_, yb_, 0.0]])
                     elif diagonal_type == "straight":
-                        midx, midy, _ = intersection_line_line_xy([[xa, ya], [xb_, yb_]], [[xa_, ya_], [xb, yb]])  # type: ignore
+                        intersection = intersection_line_line_xy([[xa, ya], [xb_, yb_]], [[xa_, ya_], [xb, yb]])
+                        if not intersection:
+                            raise ValueError("The quad diagonals do not intersect.")
+                        midx, midy, _ = intersection[0]
                         lines.append([[xa, ya, 0.0], [midx, midy, 0.0]])
                         lines.append([[midx, midy, 0.0], [xb_, yb_, 0.0]])
                         lines.append([[xa_, ya_, 0.0], [midx, midy, 0.0]])
@@ -108,24 +114,26 @@ def create_circular_radial_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8, n_para
     return mesh
 
 
-def create_circular_radial_spaced_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8, n_parallels=20, r_oculus=0.0, diagonal=False, diagonal_type="split") -> Mesh:
+def create_circular_radial_spaced_mesh(
+    center: Coordinates = (5.0, 5.0), radius: float = 5.0, n_hoops: int = 8, n_parallels: int = 20, r_oculus: float = 0.0, diagonal: bool = False, diagonal_type: str = "split"
+) -> Mesh:
     """Construct a circular radial FormDiagram with hoops not equally spaced in plan, but equally spaced with regards to the projection on a hemisphere.
 
     Parameters
     ----------
-    center : tuple, optional
+    center
         Planar coordinates of the form-diagram (xc, yc), by default (5.0, 5.0)
-    radius : float, optional
+    radius
         Radius of the form diagram, by default 5.0
-    n_hoops : int, optional
+    n_hoops
         Number of hoops of the dome form diagram, by default 8
-    n_parallels : int, optional
+    n_parallels
         Number of parallels of the dome form diagram, by default 20
-    r_oculus : float, optional
+    r_oculus
         Value of the radius of the oculus, if no oculus is present should be set to zero, by default 0.0
-    diagonal : bool, optional
+    diagonal
         Activate diagonal X diagonals in the quads. See diagonal_type for more details.
-    diagonal_type : str, optional
+    diagonal_type
         Control how diagonals are placed in the quads Options are ["split", "straight", "right", "left"]
         Default is "split", when the X diagonals will be split at their intersection.
         If "straight", both quad diagonals are added as straight lines.
@@ -134,7 +142,7 @@ def create_circular_radial_spaced_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8,
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
 
     """
@@ -143,7 +151,7 @@ def create_circular_radial_spaced_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8,
     theta = 2 * math.pi / n_parallels
     r_div = (radius - r_oculus) / n_hoops
     radius = radius - r_oculus
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for nr in range(n_hoops + 1):
         for nc in range(n_parallels):
@@ -189,7 +197,10 @@ def create_circular_radial_spaced_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8,
                         else:
                             lines.append([[xa, ya, 0.0], [xb_, yb_, 0.0]])
                     elif diagonal_type == "straight":
-                        midx, midy, _ = intersection_line_line_xy([[xa, ya], [xb_, yb_]], [[xa_, ya_], [xb, yb]])  # type: ignore
+                        intersection = intersection_line_line_xy([[xa, ya], [xb_, yb_]], [[xa_, ya_], [xb, yb]])
+                        if not intersection:
+                            raise ValueError("The quad diagonals do not intersect.")
+                        midx, midy, _ = intersection[0]
                         lines.append([[xa, ya, 0.0], [midx, midy, 0.0]])
                         lines.append([[midx, midy, 0.0], [xb_, yb_, 0.0]])
                         lines.append([[xa_, ya_, 0.0], [midx, midy, 0.0]])
@@ -211,27 +222,27 @@ def create_circular_radial_spaced_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8,
     return mesh
 
 
-def create_circular_spiral_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8, n_parallels=20, r_oculus=0.0) -> Mesh:
+def create_circular_spiral_mesh(center: Coordinates = (5.0, 5.0), radius: float = 5.0, n_hoops: int = 8, n_parallels: int = 20, r_oculus: float = 0.0) -> Mesh:
     """Construct a circular radial FormDiagram with hoops not equally spaced in plan, but equally spaced with regards to the projection on a hemisphere.
 
     Parameters
     ----------
-    center : tuple, optional
+    center
         Planar coordinates of the form-diagram (xc, yc), by default (5.0, 5.0)
-    radius : float, optional
+    radius
         Radius of the form diagram, by default 5.0
-    n_hoops : int, optional
+    n_hoops
         Number of hoops of the dome form diagram, by default 8
         The number of spiral intersections in the diagram equals the number of hoops.
-    n_parallels : int, optional
+    n_parallels
         Number of parallels of the dome form diagram, by default 20
         The number of spirals in the diagram equals the number of parallels.
-    r_oculus : float, optional
+    r_oculus
         Value of the radius of the oculus, if no oculus is present should be set to zero, by default 0.0
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
 
     """
@@ -239,7 +250,7 @@ def create_circular_spiral_mesh(center=(5.0, 5.0), radius=5.0, n_hoops=8, n_para
     yc = center[1]
     theta = 2 * math.pi / n_parallels
     r_div = (radius - r_oculus) / n_hoops
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for nr in range(n_hoops + 1):
         for nc in range(n_parallels):

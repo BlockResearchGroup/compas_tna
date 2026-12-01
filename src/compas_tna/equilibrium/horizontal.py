@@ -18,24 +18,20 @@ def horizontal_nodal(
 
     Parameters
     ----------
-    form : compas_tna.diagrams.FormDiagram
+    form
         The form diagram.
-    force : compas_tna.diagrams.ForceDiagram
+    force
         The force diagram.
-    alpha : float, optional
+    alpha
         Weighting factor for computation of the target vectors (the default is
         100.0, which implies that the target vectors are the edges of the form diagram).
         If 0.0, the target vectors are the edges of the force diagram.
-    kmax : int, optional
+    kmax
         Maximum number of iterations. The default is 100.
-    callback : callable, optional
+    callback
         Receives the iteration index, current force-diagram coordinates in the
         rotated frame, and force edges as pairs of vertex indices. Called only
         when the force diagram is being updated.
-
-    Returns
-    -------
-    None
 
     Notes
     -----

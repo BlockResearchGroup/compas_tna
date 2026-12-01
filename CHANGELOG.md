@@ -9,11 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+* Added strict Pyright to CI for the package, tests, and maintained example.
 * Added regression coverage for form and force diagram serialization and reciprocity, horizontal equilibrium, vertical equilibrium, and FD-backed boundary relaxation.
 * Added locked CI for source, wheel, and sdist tests on Python 3.12–3.14.
 
 ### Changed
 
+* Use typed signatures as the source of parameter types in the API reference.
 * Updated the equilibrium and load modules to use COMPAS 3 numerical imports and removed the obsolete IronPython guard.
 * Locked the verified COMPAS Core, CGAL, and FD candidates and updated the package requirements for COMPAS 3 and Python 3.12–3.14.
 * Updated sparse factorization in horizontal equilibrium for COMPAS 3.
@@ -21,6 +23,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Run the supported Python matrix for release validation and check Python 2 compatibility patterns in CI.
 * Migrate the documentation and API reference to MkDocs Material and add a tested headless equilibrium example.
 * Complete the API annotations and update reference contracts for diagrams, loads, envelope evaluation, and equilibrium. The generated reference shows signature annotations.
+
+### Fixed
+
+* Restored straight circular diagonals and rectangular line splitting with COMPAS 3 intersection results.
+* Restored pavilion reaction-bound and derivative calls by forwarding only supported arguments.
+* Extract scalar envelope elevations before writing form diagram bounds.
 
 ### Removed
 

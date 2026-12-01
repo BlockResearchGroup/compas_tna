@@ -1,12 +1,16 @@
+from collections.abc import Iterable
+from collections.abc import Sequence
 from typing import Any
 from typing import Generator
 from typing import Optional
-from typing import Type
+from typing import cast
 
 from compas.datastructures import Graph
 from compas.datastructures import Mesh
+from compas.geometry import Point
 from compas.geometry import Vector
 from compas.itertools import pairwise
+from compas.typing import PointLike
 from compas_tna._typing import Coordinates
 from compas_tna.diagrams import Diagram
 
@@ -29,11 +33,11 @@ class FormDiagram(Diagram):
 
     Parameters
     ----------
-    *args : Any
+    *args
         Positional arguments forwarded to the mesh constructor.
-    name : str, optional
+    name
         Name for the diagram.
-    **kwargs : Any
+    **kwargs
         Keyword arguments forwarded to the mesh constructor.
 
     Notes
@@ -97,7 +101,7 @@ class FormDiagram(Diagram):
                 "_rz": 0.0,
             }
         )
-        self.default_edge_attributes.update(
+        self.update_default_edge_attributes(
             {
                 "q": 1.0,
                 "lmin": 0.0,
@@ -112,9 +116,9 @@ class FormDiagram(Diagram):
                 "_is_tension": False,
             }
         )
-        self.default_face_attributes.update({"_is_loaded": True})
+        self.update_default_face_attributes({"_is_loaded": True})
 
-    def __str__(self):
+    def __str__(self) -> str:
         """Compile a mesh summary of the form diagram."""
         numv = self.number_of_vertices()
         nume = len(list(self.edges_where(_is_edge=True)))
@@ -146,7 +150,7 @@ face degree: {}/{}
     @classmethod
     def from_lines(
         cls,
-        lines: list[list[list[float]]],
+        lines: Iterable[Sequence[PointLike]],
         delete_boundary_face: bool = True,
         precision: Optional[int] = None,
         **kwargs: Any,
@@ -155,15 +159,15 @@ face degree: {}/{}
 
         Parameters
         ----------
-        lines : list
+        lines
             A list of pairs of point coordinates.
-        delete_boundary_face : bool, optional
+        delete_boundary_face
             Set ``True`` to delete the face on the outside of the boundary, ``False`` to keep it.
             Default is ``True``.
-        precision : int, optional
+        precision
             Coordinate precision used to identify coincident endpoints. By
             default, the current COMPAS tolerance precision is used.
-        **kwargs : Any
+        **kwargs
             Pass `name` to set the resulting diagram's name.
 
         Returns
@@ -199,15 +203,15 @@ face degree: {}/{}
 
         Parameters
         ----------
-        mesh : :class:`compas.datastructures.Mesh`
+        mesh
             The other mesh.
 
         Returns
         -------
-        :class:`compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
 
         """
-        return mesh.copy(cls=cls)
+        return cast(FormDiagram, mesh.copy(cls=cls))
 
     # --------------------------------------------------------------------------
     # create form diagrams from templates
@@ -219,18 +223,18 @@ face degree: {}/{}
 
         Parameters
         ----------
-        x_span : tuple, optional
+        x_span
             Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-        y_span : tuple, optional
+        y_span
             Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-        n : int, optional
+        n
             Set the density of the mesh, by default 10.
-        supports : str, optional
+        supports
             Option to select the constrained nodes: 'corners', 'all' are accepted., by default 'corners'
 
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         """
@@ -246,20 +250,20 @@ face degree: {}/{}
 
         Parameters
         ----------
-        x_span : tuple, optional
+        x_span
             Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-        y_span : tuple, optional
+        y_span
             Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-        n_fans : int, optional
+        n_fans
             Number of segments from ridge to supports, by default 10
-        n_hoops : int, optional
+        n_hoops
             Number of hoop divisions that cut across the spikes, by default 10
-        supports : str, optional
+        supports
             Option to select the constrained nodes: 'corners', 'all' are accepted, by default 'corners'
 
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         """
@@ -282,20 +286,20 @@ face degree: {}/{}
 
         Parameters
         ----------
-        x_span : tuple, optional
+        x_span
             Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-        y_span : tuple, optional
+        y_span
             Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-        n : int, optional
+        n
             Set the density of the mesh, by default 10.
-        lambd : float, optional
+        lambd
             Inclination of the arches in the diagram (0.0 will result in cross and 1.0 in fan diagrams), by default 0.5
-        supports : str, optional
+        supports
             Option to select the constrained nodes: 'corners', 'all' are accepted, by default 'corners'
 
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         """
@@ -311,18 +315,18 @@ face degree: {}/{}
 
         Parameters
         ----------
-        x_span : tuple, optional
+        x_span
             Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-        y_span : tuple, optional
+        y_span
             Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-        n : int, optional
+        n
             Set the density of the mesh, by default 10.
-        supports : str, optional
+        supports
             Option to select the constrained nodes: 'corners', 'all' are accepted, by default 'corners'
 
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         """
@@ -338,20 +342,20 @@ face degree: {}/{}
 
         Parameters
         ----------
-        x_span : tuple, optional
+        x_span
             Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-        y_span : tuple, optional
+        y_span
             Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-        nx : int, optional
+        nx
             Set the density of the mesh in the x direction, by default 10
-        ny : int, optional
+        ny
             Set the density of the mesh in the y direction, by default 10
-        supports : str, optional
+        supports
             Option to select the constrained nodes: 'corners', 'all' are accepted, by default 'corners'
 
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         """
@@ -376,19 +380,19 @@ face degree: {}/{}
 
         Parameters
         ----------
-        center : tuple, optional
+        center
             Planar coordinates of the form-diagram (xc, yc), by default (5.0, 5.0)
-        radius : float, optional
+        radius
             Radius of the form diagram, by default 5.0
-        n_hoops : int, optional
+        n_hoops
             Number of hoops of the dome form diagram, by default 8
-        n_parallels : int, optional
+        n_parallels
             Number of parallels of the dome form diagram, by default 20
-        r_oculus : float, optional
+        r_oculus
             Value of the radius of the oculus, if no oculus is present should be set to zero, by default 0.0
-        diagonal : bool, optional
+        diagonal
             Activate diagonal in the quads, by default False
-        diagonal_type : str, optional
+        diagonal_type
             Control how diagonals are placed in the quads Options are ["split", "straight", "right", "left"]
             Default is "split", when the X diagonals will be split at their intersection.
             If "straight", both quad diagonals are added as straight lines.
@@ -396,7 +400,7 @@ face degree: {}/{}
             If "left", the diagonals will point to the left (x negative) of the diagram.
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         Notes
@@ -427,19 +431,19 @@ face degree: {}/{}
 
         Parameters
         ----------
-        center : tuple, optional
+        center
             Planar coordinates of the form-diagram (xc, yc), by default (5.0, 5.0)
-        radius : float, optional
+        radius
             Radius of the form diagram, by default 5.0
-        n_hoops : int, optional
+        n_hoops
             Number of hoops of the dome form diagram, by default 8
-        n_parallels : int, optional
+        n_parallels
             Number of parallels of the dome form diagram, by default 20
-        r_oculus : float, optional
+        r_oculus
             Value of the radius of the oculus, if no oculus is present should be set to zero, by default 0.0
-        diagonal : bool, optional
+        diagonal
             Activate diagonal in the quads, by default False
-        diagonal_type : str, optional
+        diagonal_type
             Control how diagonals are placed in the quads Options are ["split", "straight", "right", "left"]
             Default is "split", when the X diagonals will be split at their intersection.
             If "straight", both quad diagonals are added as straight lines.
@@ -448,7 +452,7 @@ face degree: {}/{}
 
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         Notes
@@ -470,22 +474,22 @@ face degree: {}/{}
 
         Parameters
         ----------
-        center : tuple, optional
+        center
             Planar coordinates of the form-diagram (xc, yc), by default (5.0, 5.0)
-        radius : float, optional
+        radius
             Radius of the form diagram, by default 5.0
-        n_hoops : int, optional
+        n_hoops
             Number of hoops of the dome form diagram, by default 8
             The number of spiral intersections in the diagram equals the number of hoops.
-        n_parallels : int, optional
+        n_parallels
             Number of parallels of the dome form diagram, by default 20
             The number of spirals in the diagram equals the number of parallels.
-        r_oculus : float, optional
+        r_oculus
             Value of the radius of the oculus, if no oculus is present should be set to zero, by default 0.0
 
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         Notes
@@ -505,18 +509,18 @@ face degree: {}/{}
 
         Parameters
         ----------
-        H : float, optional
+        H
             Height of the arch, by default 1.00
-        L : float, optional
+        L
             Span of the arch, by default 2.00
-        x0 : float, optional
+        x0
             Initial coordiante of the arch, by default 0.0
-        n : int, optional
+        n
             Number of nodes to be considered in the form diagram, by default 100
 
         Returns
         -------
-        :class:`~compas_tno.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             The FormDiagram created.
 
         Notes
@@ -536,16 +540,16 @@ face degree: {}/{}
 
         Parameters
         ----------
-        L : float, optional
+        L
             Span of the arch, by default 2.0
-        x0 : float, optional
+        x0
             Initial coordinate of the arch, by default 0.0
-        n : int, optional
+        n
             Number of nodes to be considered in the form diagram, by default 100
 
         Returns
         -------
-        :class:`~compas_tna.diagrams.FormDiagram`
+        compas_tna.diagrams.FormDiagram
             FormDiagram generated according to the parameters.
 
         Notes
@@ -568,7 +572,7 @@ face degree: {}/{}
 
         Parameters
         ----------
-        support_type : str, optional
+        support_type
             The type of supports to assign, by default "corners". Options accepted are "all" and "corners".
 
         Notes
@@ -597,7 +601,7 @@ face degree: {}/{}
 
         Returns
         -------
-        dict
+        dict[tuple[int, int], int]
             A dictionary of uv-index pairs.
 
         """
@@ -609,7 +613,7 @@ face degree: {}/{}
 
         Returns
         -------
-        dict
+        dict[int, tuple[int, int]]
             A dictionary of index-uv pairs.
 
         """
@@ -619,12 +623,12 @@ face degree: {}/{}
     # dual and reciprocal
     # --------------------------------------------------------------------------
 
-    def dual_diagram(self, cls: Type[Mesh]) -> Mesh:
+    def dual_diagram[M: Mesh](self, cls: type[M]) -> M:
         """Construct the dual of the FormDiagram.
 
         Parameters
         ----------
-        cls : Mesh
+        cls
             The type of the dual.
 
         Returns
@@ -641,17 +645,17 @@ face degree: {}/{}
         dual = cls()
         fkey_centroid = {fkey: self.face_centroid(fkey) for fkey in self.faces()}
         inner = list(set(self.vertices()) - set(self.vertices_on_boundary()) - set(self.supports()))
-        vertices = {}
-        faces = {}
+        dual_vertices: dict[int, Point] = {}
+        dual_faces: dict[int, list[int]] = {}
         for key in inner:
             fkeys = self.vertex_faces(key, ordered=True)
             for fkey in fkeys:
-                if fkey not in vertices:
-                    vertices[fkey] = fkey_centroid[fkey]
-            faces[key] = fkeys
-        for key, (x, y, z) in vertices.items():
+                if fkey not in dual_vertices:
+                    dual_vertices[fkey] = fkey_centroid[fkey]
+            dual_faces[key] = fkeys
+        for key, (x, y, z) in dual_vertices.items():
             dual.add_vertex(key, x=x, y=y, z=z)
-        for fkey, vertices in faces.items():
+        for fkey, vertices in dual_faces.items():
             dual.add_face(vertices, fkey=fkey)
         return dual
 
@@ -664,7 +668,7 @@ face degree: {}/{}
 
         Returns
         -------
-        generator
+        Generator[int, None, None]
             A generator object for iteration over vertex keys that are leaves.
 
         """
@@ -675,7 +679,7 @@ face degree: {}/{}
 
         Returns
         -------
-        generator
+        Generator[int, None, None]
             A generator object for iteration over vertex keys that are corners.
 
         """
@@ -686,7 +690,7 @@ face degree: {}/{}
 
         Returns
         -------
-        generator
+        Generator[int, None, None]
             A generator object for iteration over vertex keys that are supports.
 
         """
@@ -697,7 +701,7 @@ face degree: {}/{}
 
         Returns
         -------
-        generator
+        Generator[int, None, None]
             A generator object for iteration over vertex keys that are fixed.
 
         """
@@ -708,12 +712,12 @@ face degree: {}/{}
 
         Parameters
         ----------
-        vertex : int
+        vertex
             The identifier of the vertex.
 
         Returns
         -------
-        :class:`compas.geometry.Vector`
+        compas.geometry.Vector
 
         """
         px, py, pz = self.vertex_attributes(vertex, ["px", "py", "pz"])  # type: ignore
@@ -724,12 +728,12 @@ face degree: {}/{}
 
         Parameters
         ----------
-        vertex : int
+        vertex
             The identifier of the vertex.
 
         Returns
         -------
-        :class:`compas.geometry.Vector`
+        compas.geometry.Vector
 
         """
         t = self.vertex_attribute(vertex, "t") or 0
@@ -741,12 +745,12 @@ face degree: {}/{}
 
         Parameters
         ----------
-        vertex : int
+        vertex
             The identifier of the vertex.
 
         Returns
         -------
-        :class:`compas.geometry.Vector`
+        compas.geometry.Vector
 
         """
         rx, ry, rz = self.vertex_attributes(vertex, ["rx", "ry", "rz"])  # type: ignore
@@ -757,12 +761,12 @@ face degree: {}/{}
 
         Parameters
         ----------
-        vertex : int
+        vertex
             The identifier of the vertex.
 
         Returns
         -------
-        :class:`compas.geometry.Vector`
+        compas.geometry.Vector
 
         """
         rx, ry, rz = self.vertex_attributes(vertex, ["rx", "ry", "rz"])  # type: ignore
@@ -805,6 +809,8 @@ face degree: {}/{}
                     face = self.halfedge[vertex][nbr]
                     if face is not None:
                         break
+                if face is None or nbr is None:
+                    raise KeyError("A degree-two boundary vertex has no adjacent face.")
                 vertices = self.face_vertices(face)
                 after = nbr
                 before = vertices[vertices.index(after) - 2]
@@ -831,7 +837,7 @@ face degree: {}/{}
                 # if the boundary has more than 1 support
                 # split the boundary into segments between the supports
                 # and add a boundary face for every segment
-                segments = []
+                segments: list[list[int]] = []
                 for start, end in pairwise(supports + supports[:1]):
                     i = boundary.index(start)
                     j = boundary.index(end)

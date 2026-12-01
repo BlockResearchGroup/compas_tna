@@ -1,3 +1,4 @@
+from collections.abc import Sequence
 from typing import Any
 
 from compas.data import Data
@@ -11,13 +12,13 @@ class Envelope(Data):
 
     Parameters
     ----------
-    rho : float or None, optional
+    rho
         Masonry weight per unit volume. Defaults to 20.
-    rho_fill : float or None, optional
+    rho_fill
         Fill weight per unit volume. Defaults to 14.
-    is_parametric : bool, optional
+    is_parametric
         Whether the envelope is generated from geometric parameters.
-    **kwargs : Any
+    **kwargs
         Keyword arguments forwarded to COMPAS Data.
 
     Notes
@@ -41,7 +42,7 @@ class Envelope(Data):
 
     @property
     def __data__(self) -> dict[str, Any]:
-        data = {}
+        data: dict[str, Any] = {}
         data["rho"] = self.rho
         data["rho_fill"] = self.rho_fill
         data["is_parametric"] = self.is_parametric
@@ -145,7 +146,7 @@ class Envelope(Data):
 
         raise NotImplementedError("Implement compute_middle for specific envelope type.")
 
-    def compute_bounds(self, x: Coordinates, y: Coordinates) -> tuple[FloatArray, FloatArray]:
+    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float | None = None) -> tuple[FloatArray, FloatArray]:
         """Evaluate upper and lower elevations at matching plan samples.
 
         Both arrays have shape (n, 1). The upper array is returned first.
@@ -158,12 +159,12 @@ class Envelope(Data):
 
         raise NotImplementedError("Implement compute_bounds_derivatives for specific envelope type.")
 
-    def compute_bound_react(self, x: Coordinates, y: Coordinates) -> FloatArray | None:
+    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray | None:
         """Evaluate support reaction bounds when the envelope provides them."""
 
         raise NotImplementedError("Implement compute_bound_react for specific envelope type.")
 
-    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates) -> FloatArray | None:
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray | None:
         """Evaluate reaction-bound derivatives when the envelope provides them."""
 
         raise NotImplementedError("Implement compute_bound_react_derivatives for specific envelope type.")

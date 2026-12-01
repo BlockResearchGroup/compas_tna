@@ -10,13 +10,13 @@ def create_arch_linear_mesh(H: float = 1.0, L: float = 2.0, x0: float = 0.0, n: 
 
     Parameters
     ----------
-    H : float, optional
+    H
         Height of the arch, by default 1.0
-    L : float, optional
+    L
         Span of the arch, by default 2.0
-    x0 : float, optional
+    x0
         Initial coordinate of the arch, by default 0.0
-    n : int, optional
+    n
         Numbers of nodes to be considered in the mesh, by default 100
 
     Raises
@@ -30,7 +30,7 @@ def create_arch_linear_mesh(H: float = 1.0, L: float = 2.0, x0: float = 0.0, n: 
 
     Returns
     -------
-    mesh : :class:`Mesh`
+    Mesh
         The Mesh created.
 
     """
@@ -48,7 +48,7 @@ def create_arch_linear_mesh(H: float = 1.0, L: float = 2.0, x0: float = 0.0, n: 
     angle_init = (math.pi - tot_angle) / 2
     an = tot_angle / (n - 1)
 
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for i in range(n - 1):
         angle_i = angle_init + i * an
@@ -68,11 +68,11 @@ def create_arch_linear_equally_spaced_mesh(L: float = 2.0, x0: float = 0.0, n: i
 
     Parameters
     ----------
-    L : float, optional
+    L
         Span of the arch, by default 2.0
-    x0 : float, optional
+    x0
         Initial coordinate of the arch, by default 0.0
-    n : int, optional
+    n
         Numbers of nodes to be considered in the mesh, by default 100
 
     Raises
@@ -84,7 +84,7 @@ def create_arch_linear_equally_spaced_mesh(L: float = 2.0, x0: float = 0.0, n: i
 
     Returns
     -------
-    mesh : :class:`Mesh`
+    Mesh
         The Mesh created.
 
     """
@@ -95,7 +95,7 @@ def create_arch_linear_equally_spaced_mesh(L: float = 2.0, x0: float = 0.0, n: i
 
     # Equally spaced coordinates
     x = [x0 + i * L / (n - 1) for i in range(n)]
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for i in range(n - 1):
         xi = x[i]

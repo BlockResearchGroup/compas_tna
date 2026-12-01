@@ -1,71 +1,80 @@
 import math
+from collections.abc import Sequence
+from typing import cast
 
 from compas.datastructures import Mesh
+from compas.geometry import Point
 from compas.geometry import closest_point_in_cloud
 from compas.geometry import distance_point_point_xy
 from compas.geometry import intersection_segment_segment_xy
 from compas.geometry import mirror_points_line
 from compas.geometry import rotate_points_xy
 from compas.geometry import sort_points_xy
+from compas_tna._typing import Coordinates
 
 
-def mirror_4x(line, line_hor, line_ver, lines):
+def _mirror_points_line(points: list[list[float]], line: list[list[float]]) -> list[list[float]]:
+    # Core preserves the numeric coordinates of float inputs.
+    return cast(list[list[float]], mirror_points_line(points, line))
+
+
+def mirror_4x(line: list[list[float]], line_hor: list[list[float]], line_ver: list[list[float]], lines: list[list[list[float]]]) -> list[list[list[float]]]:
     """Helper to mirror an object 4 times."""
 
     lines.append(line)
-    a_mirror, b_mirror = mirror_points_line(line, line_hor)
+    a_mirror, b_mirror = _mirror_points_line(line, line_hor)
     lines.append([a_mirror, b_mirror])
-    a_mirror, b_mirror = mirror_points_line([a_mirror, b_mirror], line_ver)
+    a_mirror, b_mirror = _mirror_points_line([a_mirror, b_mirror], line_ver)
     lines.append([a_mirror, b_mirror])
-    a_mirror, b_mirror = mirror_points_line(line, line_ver)
+    a_mirror, b_mirror = _mirror_points_line(line, line_ver)
     lines.append([a_mirror, b_mirror])
 
     return lines
 
 
-def mirror_8x(line, origin, line_hor, line_ver, lines):
+def mirror_8x(line: list[list[float]], origin: list[float], line_hor: list[list[float]], line_ver: list[list[float]], lines: list[list[list[float]]]) -> list[list[list[float]]]:
     """Helper to mirror an object 8 times."""
 
     lines = mirror_4x(line, line_hor, line_ver, lines)
-    rot = rotate_points_xy(line, math.pi / 2, origin=origin)
+    rot = cast(list[list[float]], rotate_points_xy(line, math.pi / 2, origin=origin))
     lines = mirror_4x(rot, line_hor, line_ver, lines)
 
     return lines
 
 
-def append_mirrored_lines(line, list_, line_hor, line_ver):
+def append_mirrored_lines(line: list[list[float]], list_: list[list[list[float]]], line_hor: list[list[float]], line_ver: list[list[float]]) -> None:
     """Helper to mirror an object 8 times and add to the list"""
-    mirror_a = mirror_points_line(line, line_hor)
-    mirror_b = mirror_points_line(mirror_a, line_ver)
-    mirror_c = mirror_points_line(line, line_ver)
+    mirror_a = _mirror_points_line(line, line_hor)
+    mirror_b = _mirror_points_line(mirror_a, line_ver)
+    mirror_c = _mirror_points_line(line, line_ver)
     list_.append(mirror_a)
     list_.append(mirror_b)
     list_.append(mirror_c)
 
 
-def is_point_in_cloud(point, cloud, tol=1e-6):
+def is_point_in_cloud(point: Point, cloud: Sequence[Point | list[float]], tol: float = 1e-6) -> bool:
     if len(cloud) == 0:
         return False
     return closest_point_in_cloud(point, cloud)[0] < tol
 
 
-def split_intersection_lines(lines, tol=1e-6):
+def split_intersection_lines(lines: list[list[list[float]]], tol: float = 1e-6) -> list[list[list[float]]]:
     """Split lines at their intersection
 
     Parameters
     ----------
-    lines : [[list]]
+    lines
         List of lines
 
     Returns
     -------
-    clean_lines
+    list[list[list[float]]]
         Lines split at the intersections
     """
 
     lines = [[[pt1[0], pt1[1], 0.0], [pt2[0], pt2[1], 0.0]] for pt1, pt2 in lines]
-    clean_lines = []
-    dict_lines = {i: [] for i in range(len(lines))}  # dict to store the inner points intersected
+    clean_lines: list[list[list[float]]] = []
+    dict_lines: dict[int, list[Point]] = {i: [] for i in range(len(lines))}  # dict to store the inner points intersected
 
     # find intersections and store them as the inner points of given segments
     i = 0
@@ -73,8 +82,9 @@ def split_intersection_lines(lines, tol=1e-6):
         for line_ in lines:
             if line == line_:
                 continue
-            pt = intersection_segment_segment_xy(line, line_)
-            if pt:
+            intersection = intersection_segment_segment_xy(line, line_)
+            if intersection:
+                pt = intersection[0]
                 if is_point_in_cloud(pt, line):
                     continue
                 if not is_point_in_cloud(pt, dict_lines[i]):  # pt not in dict_lines[i]:
@@ -87,16 +97,16 @@ def split_intersection_lines(lines, tol=1e-6):
         intpoints = dict_lines[key]
         if intpoints:
             np = len(intpoints)
-            intsorted = sort_points_xy(line[0], dict_lines[key])
-            startline = [line[0], intsorted[0][1]]
-            endline = [intsorted[-1][1], line[1]]
+            intsorted = [list(cast(Point, point)) for _, point, _ in sort_points_xy(line[0], intpoints)]
+            startline = [line[0], intsorted[0]]
+            endline = [intsorted[-1], line[1]]
             if distance_point_point_xy(*startline) > tol:
                 clean_lines.append(startline)
             if distance_point_point_xy(*endline) > tol:
                 clean_lines.append(endline)
             if np > 1:
                 for k in range(np - 1):
-                    intline = [intsorted[k][1], intsorted[k + 1][1]]
+                    intline = [intsorted[k], intsorted[k + 1]]
                     if distance_point_point_xy(*intline) > tol:
                         clean_lines.append(intline)
         else:
@@ -106,21 +116,21 @@ def split_intersection_lines(lines, tol=1e-6):
     return clean_lines
 
 
-def create_cross_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10) -> Mesh:
+def create_cross_mesh(x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), n: int = 10) -> Mesh:
     """Construct a Mesh based on cross discretisation with orthogonal arrangement and diagonal.
 
     Parameters
     ----------
-    x_span : tuple, optional
+    x_span
         Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-    n : int, optional
+    n
         Set the density of the grid in x and y directions, by default 10
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
 
     Notes
@@ -141,7 +151,7 @@ def create_cross_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10) -> Mesh:
     dx = x_span_length / n
     dy = y_span_length / n
 
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for i in range(n + 1):
         for j in range(n + 1):
@@ -198,23 +208,23 @@ def create_cross_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10) -> Mesh:
     return mesh
 
 
-def create_cross_diagonal_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), partial_bracing_modules=None, n=10) -> Mesh:
+def create_cross_diagonal_mesh(x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), partial_bracing_modules: int | None = None, n: int = 10) -> Mesh:
     """Construct a Mesh based on a mixture of cross and fan discretisation
 
     Parameters
     ----------
-    x_span : tuple, optional
+    x_span
         Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-    n : int, optional
+    n
         Set the density of the grid in x and y directions, by default 10
-    partial_bracing_modules : str, optional
+    partial_bracing_modules
         If partial bracing modules are included, by default None
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
 
     """
@@ -240,7 +250,7 @@ def create_cross_diagonal_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), partial_b
     line_ver = [[xc0, y0, 0.0], [xc0, yc0, 0.0]]
     origin = [xc0, yc0, 0.0]
 
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for i in range(nx):
         for j in range(ny + 1):
@@ -297,21 +307,21 @@ def create_cross_diagonal_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), partial_b
     return mesh
 
 
-def create_cross_with_diagonal_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10) -> Mesh:
+def create_cross_with_diagonal_mesh(x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), n: int = 10) -> Mesh:
     """Construct a Mesh based on cross discretisation with diagonals.
 
     Parameters
     ----------
-    x_span : tuple, optional
+    x_span
         Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-    n : int, optional
+    n
         Set the density of the mesh, by default 10
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
     """
 
@@ -324,7 +334,7 @@ def create_cross_with_diagonal_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10
     dx = x_span_length / n
     dy = y_span_length / n
 
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for i in range(n + 1):
         for j in range(n + 1):
@@ -375,23 +385,23 @@ def create_cross_with_diagonal_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10
     return mesh
 
 
-def create_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n_fans=10, n_hoops=10) -> Mesh:
+def create_fan_mesh(x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), n_fans: int = 10, n_hoops: int = 10) -> Mesh:
     """Helper to construct a Mesh based on fan discretisation with straight lines to the corners.
 
     Parameters
     ----------
-    x_span : tuple, optional
+    x_span
         Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-    n_fans : int, optional
+    n_fans
         Number of segments from ridge to supports, by default 10
-    n_hoops : int, optional
+    n_hoops
         Number of hoop divisions that cut across the spikes, by default 10
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
     """
 
@@ -420,7 +430,7 @@ def create_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n_fans=10, n_hoops=1
     line_hor = [[x0, yc0, 0.0], [xc0, yc0, 0.0]]
     line_ver = [[xc0, y0, 0.0], [xc0, yc0, 0.0]]
 
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for nf in range(nfans + 1):
         for nh in range(nhoops):
@@ -431,11 +441,11 @@ def create_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n_fans=10, n_hoops=1
             yb = y0 + dyf * nf * (nh + 1) / nhoops
             lines.append([[xa, ya, 0.0], [xb, yb, 0.0]])
 
-            a_mirror, b_mirror = mirror_points_line([[xa, ya, 0.0], [xb, yb, 0.0]], line_hor)
+            a_mirror, b_mirror = _mirror_points_line([[xa, ya, 0.0], [xb, yb, 0.0]], line_hor)
             lines.append([a_mirror, b_mirror])
-            a_mirror, b_mirror = mirror_points_line([a_mirror, b_mirror], line_ver)
+            a_mirror, b_mirror = _mirror_points_line([a_mirror, b_mirror], line_ver)
             lines.append([a_mirror, b_mirror])
-            a_mirror, b_mirror = mirror_points_line([[xa, ya, 0.0], [xb, yb, 0.0]], line_ver)
+            a_mirror, b_mirror = _mirror_points_line([[xa, ya, 0.0], [xb, yb, 0.0]], line_ver)
             lines.append([a_mirror, b_mirror])
 
             xa_ = x0 + dxf * nf * nh / nhoops
@@ -444,11 +454,11 @@ def create_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n_fans=10, n_hoops=1
             yb_ = y0 + dyh * (nh + 1)
             lines.append([[xa_, ya_, 0.0], [xb_, yb_, 0.0]])
 
-            a_mirror, b_mirror = mirror_points_line([[xa_, ya_, 0.0], [xb_, yb_, 0.0]], line_hor)
+            a_mirror, b_mirror = _mirror_points_line([[xa_, ya_, 0.0], [xb_, yb_, 0.0]], line_hor)
             lines.append([a_mirror, b_mirror])
-            a_mirror, b_mirror = mirror_points_line([a_mirror, b_mirror], line_ver)
+            a_mirror, b_mirror = _mirror_points_line([a_mirror, b_mirror], line_ver)
             lines.append([a_mirror, b_mirror])
-            a_mirror, b_mirror = mirror_points_line([[xa_, ya_, 0.0], [xb_, yb_, 0.0]], line_ver)
+            a_mirror, b_mirror = _mirror_points_line([[xa_, ya_, 0.0], [xb_, yb_, 0.0]], line_ver)
             lines.append([a_mirror, b_mirror])
 
             if nf < nfans:
@@ -459,11 +469,11 @@ def create_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n_fans=10, n_hoops=1
                 yd = y0 + dyf * (nf + 1) * (nh + 1) / nhoops
                 lines.append([[xc, yc, 0.0], [xd, yd, 0.0]])
 
-                c_mirror, d_mirror = mirror_points_line([[xc, yc, 0.0], [xd, yd, 0.0]], line_hor)
+                c_mirror, d_mirror = _mirror_points_line([[xc, yc, 0.0], [xd, yd, 0.0]], line_hor)
                 lines.append([c_mirror, d_mirror])
-                c_mirror, d_mirror = mirror_points_line([c_mirror, d_mirror], line_ver)
+                c_mirror, d_mirror = _mirror_points_line([c_mirror, d_mirror], line_ver)
                 lines.append([c_mirror, d_mirror])
-                c_mirror, d_mirror = mirror_points_line([[xc, yc, 0.0], [xd, yd, 0.0]], line_ver)
+                c_mirror, d_mirror = _mirror_points_line([[xc, yc, 0.0], [xd, yd, 0.0]], line_ver)
                 lines.append([c_mirror, d_mirror])
 
                 # Horizontal Members:
@@ -473,11 +483,11 @@ def create_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n_fans=10, n_hoops=1
                 yd_ = y0 + dyh * (nh + 1)
                 lines.append([[xc_, yc_, 0.0], [xd_, yd_, 0.0]])
 
-                c_mirror, d_mirror = mirror_points_line([[xc_, yc_, 0.0], [xd_, yd_, 0.0]], line_hor)
+                c_mirror, d_mirror = _mirror_points_line([[xc_, yc_, 0.0], [xd_, yd_, 0.0]], line_hor)
                 lines.append([c_mirror, d_mirror])
-                c_mirror, d_mirror = mirror_points_line([c_mirror, d_mirror], line_ver)
+                c_mirror, d_mirror = _mirror_points_line([c_mirror, d_mirror], line_ver)
                 lines.append([c_mirror, d_mirror])
-                c_mirror, d_mirror = mirror_points_line([[xc_, yc_, 0.0], [xd_, yd_, 0.0]], line_ver)
+                c_mirror, d_mirror = _mirror_points_line([[xc_, yc_, 0.0], [xd_, yd_, 0.0]], line_ver)
                 lines.append([c_mirror, d_mirror])
 
     form = Mesh.from_lines(lines, delete_boundary_face=True)
@@ -485,23 +495,23 @@ def create_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n_fans=10, n_hoops=1
     return form
 
 
-def create_ortho_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), nx=10, ny=10) -> Mesh:
+def create_ortho_mesh(x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), nx: int = 10, ny: int = 10) -> Mesh:
     """Helper to construct a Mesh based on a simple orthogonal discretisation.
 
     Parameters
     ----------
-    x_span : tuple, optional
+    x_span
         Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-    nx : int, optional
+    nx
         Set the density of the mesh in the x direction, by default 10
-    ny : int, optional
+    ny
         Set the density of the mesh in the y direction, by default 10
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
     """
 
@@ -514,8 +524,8 @@ def create_ortho_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), nx=10, ny=10) -> M
     dx = float(x_span_length / nx)
     dy = float(y_span_length / ny)
 
-    vertices = []
-    faces = []
+    vertices: list[list[float]] = []
+    faces: list[list[int]] = []
 
     for j in range(ny + 1):
         for i in range(nx + 1):
@@ -535,23 +545,23 @@ def create_ortho_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), nx=10, ny=10) -> M
     return form
 
 
-def create_parametric_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10, lambd=0.5) -> Mesh:
+def create_parametric_fan_mesh(x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), n: int = 10, lambd: float = 0.5) -> Mesh:
     """Create a parametric mesh based on the inclination lambda of the arches
 
     Parameters
     ----------
-    x_span : tuple, optional
+    x_span
         Tuple with initial- and end-points of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Tuple with initial- and end-points of the vault in y direction, by default (0.0, 10.0)
-    n : int, optional
+    n
         Set the density of the mesh, by default 10
-    lambd : float, optional
+    lambd
         Inclination of the arches in the diagram (0.0 will result in cross and 1.0 in fan diagrams), by default 0.5
 
     Returns
     -------
-    mesh : Mesh
+    Mesh
         The Mesh created.
 
     Notes
@@ -577,7 +587,7 @@ def create_parametric_fan_mesh(x_span=(0.0, 10.0), y_span=(0.0, 10.0), n=10, lam
     line_hor = [[x0, yc, 0.0], [xc, yc, 0.0]]
     line_ver = [[xc, y0, 0.0], [xc, yc, 0.0]]
 
-    lines = []
+    lines: list[list[list[float]]] = []
 
     for i in range(nx + 1):
         j = i

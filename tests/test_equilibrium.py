@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 import numpy as np
 import pytest
 
@@ -27,7 +29,7 @@ def test_relax_boundary_openings_reaches_loaded_equilibrium() -> None:
 
 
 @pytest.fixture
-def four_spoke_form():
+def four_spoke_form() -> FormDiagram:
     form = FormDiagram.from_vertices_and_faces(
         [[0, 0, 0], [1, 0, 0], [0, 1, 0], [-1, 0, 0], [0, -1, 0]],
         [[0, 1, 2], [0, 2, 3], [0, 3, 4], [0, 4, 1]],
@@ -41,7 +43,10 @@ def four_spoke_form():
 
 
 @pytest.mark.parametrize("solver", [horizontal_numpy, horizontal_nodal, horizontal_nodal_numpy])
-def test_horizontal_equilibrium_makes_force_diagram_reciprocal(four_spoke_form, solver):
+def test_horizontal_equilibrium_makes_force_diagram_reciprocal(
+    four_spoke_form: FormDiagram,
+    solver: Callable[..., None | tuple[FormDiagram, ForceDiagram]],
+) -> None:
     form = four_spoke_form
     force = ForceDiagram.from_formdiagram(form)
     form_edges = list(form.edges_where(_is_edge=True))
@@ -70,7 +75,7 @@ def test_horizontal_equilibrium_makes_force_diagram_reciprocal(four_spoke_form, 
 
 
 @pytest.mark.parametrize("zmax", [None, 2.0], ids=["force-densities", "target-height"])
-def test_vertical_equilibrium_balances_point_load(four_spoke_form, zmax):
+def test_vertical_equilibrium_balances_point_load(four_spoke_form: FormDiagram, zmax: float | None) -> None:
     form = four_spoke_form
     supports = list(form.supports())
     support_xyz = np.asarray(form.vertices_attributes("xyz", keys=supports))

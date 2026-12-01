@@ -1,11 +1,13 @@
+from typing import cast
+
 from numpy import array
 from numpy import float64
-from scipy.sparse import diags
-from scipy.sparse.linalg import spsolve
 
 from compas.linalg import connectivity_matrix
 from compas.linalg import normrow
-from compas_tna.diagrams import ForceDiagram  # noqa: F401
+from compas_tna._scipy import SparseMatrix
+from compas_tna._scipy import diagonal
+from compas_tna._scipy import sparse_solve
 from compas_tna.diagrams import FormDiagram
 from compas_tna.loads import LoadUpdater
 
@@ -25,22 +27,22 @@ def vertical_from_zmax(
 
     Parameters
     ----------
-    form : FormDiagram
+    form
         The form diagram with supports, force densities, and loads already assigned.
-    zmax : float
+    zmax
         The target elevation of the highest free vertex.
-    kmax : int, optional
+    kmax
         The maximum number of iterations for computing vertical equilibrium
         (the default is 100).
-    xtol : float, optional
+    xtol
         Absolute tolerance on the target height. The default is 0.01.
-    rtol : float, optional
+    rtol
         Tolerance on the norm of the free vertical residual forces. The default is 0.001.
-    density : float, optional
+    density
         The density for computation of the self-weight of the thrust network
         (the default is 1.0). Set this to 0.0 to ignore self-weight and only
         consider specified point loads.
-    display : bool, optional
+    display
         If True, information about the current iteration will be displayed.
         Default is False.
 
@@ -69,7 +71,7 @@ def vertical_from_zmax(
     q = array(form.edges_attribute("q", keys=edges), dtype=float64).reshape((-1, 1))
     edges = [(k_i[u], k_i[v]) for u, v in edges]
 
-    C = connectivity_matrix(edges, "csr")
+    C = cast(SparseMatrix, connectivity_matrix(edges, "csr"))
     Ci = C[:, free]
     Cf = C[:, fixed]
     Cit = Ci.transpose()
@@ -96,10 +98,10 @@ def vertical_from_zmax(
         update_loads(p, xyz)
 
         q = scale * q0
-        Q = diags([q.ravel()], [0])  # type: ignore
-        A = Cit.dot(Q).dot(Ci)
-        b = p[free, 2] - Cit.dot(Q).dot(Cf).dot(xyz[fixed, 2])
-        xyz[free, 2] = spsolve(A, b)
+        weights = diagonal(q)
+        A = Cit.dot(weights).dot(Ci)
+        b = p[free, 2] - Cit.dot(weights).dot(Cf).dot(xyz[fixed, 2])
+        xyz[free, 2] = sparse_solve(A, b)
         z = max(xyz[free, 2])
         res2 = (z - zmax) ** 2
 
@@ -112,11 +114,11 @@ def vertical_from_zmax(
     # vertical
     # --------------------------------------------------------------------------
     q = scale * q0
-    Q = diags([q.ravel()], [0])  # type: ignore
+    weights = diagonal(q)
 
     update_z(
         xyz,
-        Q,
+        weights,
         C,
         p,
         free,
@@ -130,7 +132,7 @@ def vertical_from_zmax(
     # update
     # --------------------------------------------------------------------------
     f = q * normrow(C.dot(xyz))
-    r = Ct.dot(Q).dot(C).dot(xyz) - p
+    r = Ct.dot(weights).dot(C).dot(xyz) - p
     # --------------------------------------------------------------------------
     # form
     # --------------------------------------------------------------------------
@@ -158,21 +160,21 @@ def vertical_from_q(
 
     Parameters
     ----------
-    form : FormDiagram
+    form
         The form diagram with vertex supports, loads, and structural edge force densities assigned.
-    scale : float
+    scale
         The scale of the horizontal forces.
         Default is ``1.0``.
-    density : float, optional
+    density
         Signed weight per unit volume. The default is 1. Use zero to solve
         with the point loads alone.
-    kmax : int, optional
+    kmax
         The maximum number of iterations for computing vertical equilibrium.
         Default is ``100``.
-    tol : float
+    tol
         Tolerance on the norm of the free vertical residual forces.
         Default is ``0.001``.
-    display : bool
+    display
         Display information about the current iteration.
         Default is ``False``.
 
@@ -211,7 +213,7 @@ def vertical_from_q(
     q = array(form.edges_attribute("q", keys=edges), dtype=float64).reshape((-1, 1))
     edges = [(k_i[u], k_i[v]) for u, v in edges]
 
-    C = connectivity_matrix(edges, "csr")
+    C = cast(SparseMatrix, connectivity_matrix(edges, "csr"))
     # --------------------------------------------------------------------------
     # original data
     # --------------------------------------------------------------------------
@@ -225,16 +227,16 @@ def vertical_from_q(
     # update forcedensity based on given q[ind]
     # --------------------------------------------------------------------------
     q = scale * q0
-    Q = diags([q.ravel()], [0])  # type: ignore
+    weights = diagonal(q)
     # --------------------------------------------------------------------------
     # compute vertical
     # --------------------------------------------------------------------------
-    update_z(xyz, Q, C, p, free, fixed, update_loads, tol=tol, kmax=kmax, display=display)
+    update_z(xyz, weights, C, p, free, fixed, update_loads, tol=tol, kmax=kmax, display=display)
     # --------------------------------------------------------------------------
     # update
     # --------------------------------------------------------------------------
     f = q * normrow(C.dot(xyz))
-    r = C.transpose().dot(Q).dot(C).dot(xyz) - p
+    r = C.transpose().dot(weights).dot(C).dot(xyz) - p
     # --------------------------------------------------------------------------
     # form
     # --------------------------------------------------------------------------

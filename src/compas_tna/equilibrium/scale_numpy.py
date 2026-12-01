@@ -1,13 +1,15 @@
 import sys
+from typing import Any
+from typing import cast
 
 from numpy import array
 from numpy import float64
-from scipy.sparse import diags
-from scipy.sparse.linalg import spsolve
 
 from compas.linalg import connectivity_matrix
 from compas.linalg import normrow
-from compas_tna.diagrams import ForceDiagram
+from compas_tna._scipy import SparseMatrix
+from compas_tna._scipy import diagonal
+from compas_tna._scipy import sparse_solve
 from compas_tna.diagrams import FormDiagram
 from compas_tna.loads import LoadUpdater
 
@@ -18,37 +20,33 @@ EPS = 1 / sys.float_info.epsilon
 
 def scale_from_target(
     form: FormDiagram,
-    zmax: ForceDiagram,
+    zmax: float,
     kmax: int = 100,
     xtol: float = 1e-2,
     rtol: float = 1e-3,
     density: float = 1.0,
     display: bool = False,
 ) -> float:
-    """For the given form and force diagram, compute the scale of the force
-    diagram for which the highest point of the thrust network is equal to a
-    specified value.
+    """Scale the form diagram's force densities to reach a target height.
 
     Parameters
     ----------
-    form : compas_tna.diagrams.formdiagram.FormDiagram
+    form
         The form diagram
-    force : compas_tna.diagrams.forcediagram.ForceDiagram
-        The corresponding force diagram.
-    zmax : float
-        The maximum height of the thrust network (the default is None, which
-        implies that the maximum height will be equal to a quarter of the diagonal
-        of the bounding box of the form diagram).
-    kmax : int
+    zmax
+        Target elevation of the highest free vertex.
+    kmax
         The maximum number of iterations for computing vertical equilibrium
         (the default is 100).
-    tol : float
-        The stopping criterion.
-    density : float
+    xtol
+        Absolute tolerance for the target height.
+    rtol
+        Tolerance on the norm of the free vertical residual forces.
+    density
         The density for computation of the self-weight of the thrust network
         (the default is 1.0). Set this to 0.0 to ignore self-weight and only
         consider specified point loads.
-    display : bool
+    display
         If True, information about the current iteration will be displayed.
 
     Returns
@@ -75,7 +73,7 @@ def scale_from_target(
     p = array(form.vertices_attributes(("px", "py", "pz")), dtype=float64)
     q = [attr.get("q", 1.0) for key, attr in form.edges_where({"is_edge": True}, True)]  # type: ignore
     q = array(q, dtype=float64).reshape((-1, 1))
-    C = connectivity_matrix(edges, "csr")
+    C = cast(SparseMatrix, connectivity_matrix(edges, "csr"))
     Ci = C[:, free]
     Cf = C[:, fixed]
     Cit = Ci.transpose()
@@ -102,10 +100,10 @@ def scale_from_target(
         update_loads(p, xyz)
 
         q = scale * q0
-        Q = diags([q.ravel()], [0])  # type: ignore
-        A = Cit.dot(Q).dot(Ci)
-        b = p[free, 2] - Cit.dot(Q).dot(Cf).dot(xyz[fixed, 2])
-        xyz[free, 2] = spsolve(A, b)
+        weights = diagonal(q)
+        A = Cit.dot(weights).dot(Ci)
+        b = p[free, 2] - Cit.dot(weights).dot(Cf).dot(xyz[fixed, 2])
+        xyz[free, 2] = sparse_solve(A, b)
         z = max(xyz[free, 2])
         res2 = (z - zmax) ** 2
 
@@ -117,19 +115,19 @@ def scale_from_target(
     # vertical
     # --------------------------------------------------------------------------
     q = scale * q0
-    Q = diags([q.ravel()], [0])  # type: ignore
+    weights = diagonal(q)
 
-    _ = update_z(xyz, Q, C, p, free, fixed, update_loads, tol=rtol, kmax=kmax, display=display)
+    _ = update_z(xyz, weights, C, p, free, fixed, update_loads, tol=rtol, kmax=kmax, display=display)
     # --------------------------------------------------------------------------
     # update
     # --------------------------------------------------------------------------
     l = normrow(C.dot(xyz))  # noqa: E741
     f = q * l
-    r = Ct.dot(Q).dot(C).dot(xyz) - p
+    r = Ct.dot(weights).dot(C).dot(xyz) - p
     # --------------------------------------------------------------------------
     # form
     # --------------------------------------------------------------------------
-    attr: dict
+    attr: dict[str, Any]
     for key, attr in form.vertices(True):  # type: ignore
         index = k_i[key]
         attr["z"] = xyz[index, 2]

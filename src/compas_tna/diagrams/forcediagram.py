@@ -1,6 +1,7 @@
 from typing import Any
 from typing import Generator
-from typing import Optional
+from typing import cast
+from typing import overload
 
 from compas_tna.diagrams import Diagram
 from compas_tna.diagrams import FormDiagram
@@ -11,11 +12,11 @@ class ForceDiagram(Diagram):
 
     Parameters
     ----------
-    *args : Any
+    *args
         Positional arguments forwarded to the mesh constructor.
-    name : str, optional
+    name
         Name for the diagram.
-    **kwargs : Any
+    **kwargs
         Keyword arguments forwarded to the mesh constructor.
 
     Attributes
@@ -50,7 +51,7 @@ class ForceDiagram(Diagram):
                 "is_fixed": False,
             }
         )
-        self.default_edge_attributes.update(
+        self.update_default_edge_attributes(
             {
                 "lmin": 0.0,
                 "lmax": 1e7,
@@ -68,7 +69,7 @@ class ForceDiagram(Diagram):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             A form diagram with its boundary faces prepared.
 
         Returns
@@ -93,7 +94,7 @@ class ForceDiagram(Diagram):
 
         Returns
         -------
-        generator
+        Generator[int, None, None]
             A generator object for iteration over vertex keys that are fixed.
 
         """
@@ -103,12 +104,18 @@ class ForceDiagram(Diagram):
     # Helpers
     # --------------------------------------------------------------------------
 
-    def uv_index(self, form: Optional[FormDiagram] = None) -> dict[tuple[int, int], int]:
+    @overload
+    def uv_index(self, form: None = None) -> dict[tuple[int, int], int]: ...
+
+    @overload
+    def uv_index(self, form: FormDiagram) -> dict[tuple[int | None, int | None], int]: ...
+
+    def uv_index(self, form: FormDiagram | None = None) -> dict[tuple[int, int], int] | dict[tuple[int | None, int | None], int]:
         """Construct a map relating edge uv pairs to their index in an edge list.
 
         Parameters
         ----------
-        form : :class:`compas_tna.diagrams.FormDiagram`, optional
+        form
             If provided, this maps edge uv's to the index in a list
             matching the ordering of corresponding edges in the form diagram.
 
@@ -120,7 +127,7 @@ class ForceDiagram(Diagram):
         """
         if not form:
             return {uv: index for index, uv in enumerate(self.edges())}  # type: ignore
-        uv_index = dict()
+        uv_index: dict[tuple[int | None, int | None], int] = {}
         for index, (u, v) in enumerate(form.edges_where(_is_edge=True)):
             f1 = form.halfedge[u][v]
             f2 = form.halfedge[v][u]
@@ -132,7 +139,7 @@ class ForceDiagram(Diagram):
 
         Parameters
         ----------
-        form : FormDiagram
+        form
             The corresponding form diagram. Edges marked `_is_edge=False`
             are excluded.
 
@@ -144,7 +151,8 @@ class ForceDiagram(Diagram):
         """
         uv_index = self.uv_index(form=form)
         index_uv = {index: uv for uv, index in iter(uv_index.items())}
-        edges = [index_uv[index] for index in range(self.number_of_edges())]
+        # Prepared form diagrams have two incident faces per structural edge.
+        edges = [cast(tuple[int, int], index_uv[index]) for index in range(self.number_of_edges())]
         return edges
 
     def form_edge_attribute(self, form: FormDiagram, edge: tuple[int, int], name: str, value: Any = None) -> Any:
@@ -152,13 +160,13 @@ class ForceDiagram(Diagram):
 
         Parameters
         ----------
-        form : :class:`FormDiagram`
+        form
             The form diagram.
-        edge : tuple[int, int]
+        edge
             The identifier of the edge.
-        name : str
+        name
             The name of the attribute.
-        value : Any, optional
+        value
             A new value. Pass `None` to read the attribute.
 
         Returns

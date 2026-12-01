@@ -1,5 +1,6 @@
 from typing import Annotated
 from typing import Literal
+from typing import cast
 
 import numpy
 import numpy.typing as npt
@@ -9,6 +10,7 @@ from compas.datastructures import Mesh
 from compas.linalg import cross_vectors
 from compas.linalg import face_matrix
 from compas.linalg import length_vector
+from compas_tna._scipy import SparseMatrix
 
 
 class LoadUpdater:
@@ -16,18 +18,18 @@ class LoadUpdater:
 
     Parameters
     ----------
-    mesh : Mesh
+    mesh
         A mesh with `_is_loaded` face attributes. Its topology and vertex
         order must stay fixed while reusing the updater.
-    p0 : ndarray (number_of_vertices x 3)
+    p0
         The additional (fixed) loads at the vertices.
-    thickness : ndarray (number_of_vertices x 1) or float, optional
+    thickness
         A thickness value per vertex.
         Or a single constant thickness value.
         Default is a constant thickness of ``1.0``.
-    density : float, optional
+    density
         Signed weight per unit volume for the self-weight term. Defaults to 1.
-    live : float, optional
+    live
         Signed live load per unit tributary area. Defaults to zero.
 
     Examples
@@ -75,15 +77,10 @@ class LoadUpdater:
 
         Parameters
         ----------
-        p : ndarray of shape (n, 3)
+        p
             Loads to update in place. The X and Y components are preserved.
-        xyz : ndarray of shape (n, 3)
+        xyz
             Coordinates in the mesh's original vertex order.
-
-        Returns
-        -------
-        None
-            The loads are updated in place.
 
         """
         ta = self.tributary_areas(xyz)
@@ -113,21 +110,20 @@ class LoadUpdater:
 
         Parameters
         ----------
-        xyz : ndarray (number_of_vertices x 3)
+        xyz
             The current vertex coordinates.
 
         Returns
         -------
-        ndarray of shape (n, 1)
-            Tributary areas in vertex order, in squared model length units.
-            Only faces marked as loaded contribute.
+        numpy.typing.NDArray[numpy.float64]
+            One tributary area per vertex as an (n, 1) array.
 
         """
         mesh = self.mesh
         vertex_index = self.vertex_index
         fvertex_index = self.fvertex_index
         is_loaded = self.is_loaded
-        C = self.F.dot(xyz)
+        C = cast(SparseMatrix, self.F).dot(xyz)
         areas = numpy.zeros((xyz.shape[0], 1))
         for u in mesh.vertices():
             p0 = xyz[vertex_index[u]]

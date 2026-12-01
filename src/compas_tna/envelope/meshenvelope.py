@@ -5,6 +5,7 @@ from typing import Literal
 from typing import Never
 from typing import Optional
 from typing import Self
+from typing import cast
 
 import numpy as np
 from compas_cgal.projection import pull_points_on_mesh
@@ -12,9 +13,9 @@ from numpy import any
 from numpy import asarray
 from numpy import isnan
 from numpy import nan
-from scipy.interpolate import griddata
 
 from compas.datastructures import Mesh
+from compas_tna._scipy import griddata
 from compas_tna._typing import Coordinates
 from compas_tna.diagrams import FormDiagram
 from compas_tna.envelope import Envelope
@@ -25,9 +26,9 @@ def griddata_project(xy: list[list[float]], xyz_target: list[list[float]]) -> li
 
     Parameters
     ----------
-    xy : list[list[float]]
+    xy
         The XY coordinates of the points to project.
-    xyz_target : list[list[float]]
+    xyz_target
         The XYZ coordinates of the target points.
 
     Returns
@@ -35,17 +36,17 @@ def griddata_project(xy: list[list[float]], xyz_target: list[list[float]]) -> li
     list[float]
         The interpolated (projected) Z coordinates.
     """
-    xy = np.asarray(xy)
+    samples = np.asarray(xy)
     xy_target = np.asarray(xyz_target)[:, :2]
     z_target = np.asarray(xyz_target)[:, 2]
 
     # Initial interpolation
-    z_proj = griddata(xy_target, z_target, xy, method="linear", fill_value=nan)
+    z_proj = griddata(xy_target, z_target, samples, method="linear", fill_value=nan)
 
     # Handle NaNs (outside convex hull)
     mask = isnan(z_proj)
     if any(mask):
-        z_proj[mask] = griddata(xy_target, z_target, xy[mask], method="nearest")
+        z_proj[mask] = griddata(xy_target, z_target, samples[mask], method="nearest")
 
     return z_proj.tolist()
 
@@ -62,14 +63,14 @@ def sanitize_envelope_mesh(mesh: Mesh, precision: Optional[int] = None) -> Mesh:
 
     Parameters
     ----------
-    mesh : :class:`compas.datastructures.Mesh`
+    mesh
         The envelope mesh to sanitize.
-    precision : int, optional
-        The precision used by :meth:`Mesh.weld` to identify coincident vertices.
+    precision
+        The precision used by `Mesh.weld` to identify coincident vertices.
 
     Returns
     -------
-    :class:`compas.datastructures.Mesh`
+    compas.datastructures.Mesh
         A sanitized copy of the input mesh.
 
     Raises
@@ -114,9 +115,9 @@ def interpolate_middle_mesh(intrados: Mesh, extrados: Mesh) -> Mesh:
 
     Parameters
     ----------
-    intrados : Mesh
+    intrados
         The intrados surface mesh.
-    extrados : Mesh
+    extrados
         The extrados surface mesh.
 
     Returns
@@ -130,8 +131,8 @@ def interpolate_middle_mesh(intrados: Mesh, extrados: Mesh) -> Mesh:
     directions = [[0.0, 0.0, 1.0] for _ in points]
     pulled_points = pull_points_on_mesh(points, directions, extrados)
 
-    midpoints = []
-    vertical_gaps = []
+    midpoints: list[list[float]] = []
+    vertical_gaps: list[float] = []
 
     for lower, upper in zip(points, pulled_points):
         vertical_gap = upper[2] - lower[2]
@@ -158,9 +159,9 @@ def offset_from_middle(middle: Mesh, fixed_xy: bool = True) -> tuple[Mesh, Mesh]
 
     Parameters
     ----------
-    middle : Mesh
+    middle
         The middle surface mesh with thickness attributes per vertex.
-    fixed_xy : bool, optional
+    fixed_xy
         If True, extrados/intrados will have the same XY as the middle mesh,
         and only Z will be offset (with normal correction).
         If False, full 3D normal offset is used.
@@ -213,15 +214,14 @@ def project_mesh_to_target_vertical(mesh: Mesh, target: Mesh) -> None:
 
     Parameters
     ----------
-    mesh : Mesh
+    mesh
         The mesh to be projected.
-    target : Mesh
+    target
         The target mesh to project onto.
 
-    Returns
-    -------
-    None
-        The mesh is modified in place.
+    Notes
+    -----
+    The mesh is modified in place.
     """
     z_target = griddata_project(mesh.vertices_attributes("xy"), target.vertices_attributes("xyz"))
 
@@ -234,11 +234,11 @@ def pattern_inverse_height_thickness(pattern: Mesh, tmin: Optional[float] = None
 
     Parameters
     ----------
-    pattern : Mesh
+    pattern
         The mesh to apply thickness to.
-    tmin : float, optional
+    tmin
         Minimum thickness. If None, will be calculated as 3/1000 of the diagonal of the xy bounding box.
-    tmax : float, optional
+    tmax
         Maximum thickness. If None, will be calculated as 50/1000 of the diagonal of the xy bounding box.
     """
     x: list[float] = pattern.vertices_attribute(name="x")
@@ -253,8 +253,8 @@ def pattern_inverse_height_thickness(pattern: Mesh, tmin: Optional[float] = None
 
     d = (dx**2 + dy**2) ** 0.5
 
-    tmin = tmin or 3 * d / 1000
-    tmax = tmax or 50 * d / 1000
+    min_thickness = tmin or 3 * d / 1000
+    max_thickness = tmax or 50 * d / 1000
 
     pattern.update_default_vertex_attributes(thickness=0)
     zvalues: list[float] = pattern.vertices_attribute(name="z")
@@ -264,7 +264,7 @@ def pattern_inverse_height_thickness(pattern: Mesh, tmin: Optional[float] = None
     for vertex in pattern.vertices():
         point = pattern.vertex_point(vertex)
         z = (point.z - zmin) / (zmax - zmin)
-        thickness = (1 - z) * (tmax - tmin) + tmin
+        thickness = (1 - z) * (max_thickness - min_thickness) + min_thickness
         pattern.vertex_attribute(vertex, name="thickness", value=thickness)
 
 
@@ -319,16 +319,16 @@ class MeshEnvelope(Envelope):
 
         Parameters
         ----------
-        intrados : Mesh
+        intrados
             The intrados surface mesh of the envelope.
-        extrados : Mesh
+        extrados
             The extrados surface mesh of the envelope.
-        middle : Mesh, optional
+        middle
             The middle surface mesh of the envelope.
 
         Returns
         -------
-        :class:`Envelope`
+        MeshEnvelope
 
         """
         envelope = cls()
@@ -347,14 +347,14 @@ class MeshEnvelope(Envelope):
 
         Parameters
         ----------
-        mesh : :class:`compas.datastructures.Mesh`
+        mesh
             The middle mesh from which to create the envelope.
-        thickness : float, optional
+        thickness
             The thickness of the envelope. If None, uses thickness values stored on the mesh vertices.
 
         Returns
         -------
-        :class:`Envelope`
+        MeshEnvelope
 
         """
         envelope = cls()
@@ -377,14 +377,14 @@ class MeshEnvelope(Envelope):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             The form diagram to create the envelope from.
-        thickness : float, optional
+        thickness
             The thickness of the envelope. If None, uses thickness values stored in formdiagram vertices.
 
         Returns
         -------
-        :class:`Envelope`
+        MeshEnvelope
 
         """
         return cls.from_middle_mesh(formdiagram, thickness)
@@ -404,7 +404,7 @@ class MeshEnvelope(Envelope):
         """
         if self.middle is not None:
             # Return average thickness from middle mesh vertices
-            thicknesses = []
+            thicknesses: list[float] = []
             for key in self.middle.vertices():
                 thickness = self.middle.vertex_attribute(key, "thickness")
                 if thickness is not None:
@@ -421,7 +421,7 @@ class MeshEnvelope(Envelope):
 
         Parameters
         -------
-        value : float
+        value
             The thickness value to set for all vertices.
         """
         self._thickness = value
@@ -432,8 +432,8 @@ class MeshEnvelope(Envelope):
                 self.middle.vertex_attribute(key, "thickness", value)
 
     @property
-    def is_parametric(self) -> bool:
-        """Check if the envelope is parametric."""
+    def is_parametric(self) -> bool:  # pyright: ignore[reportIncompatibleMethodOverride]
+        """Mesh envelopes report false and expose this property read-only."""
         return False
 
     # =============================================================================
@@ -448,9 +448,9 @@ class MeshEnvelope(Envelope):
 
         Parameters
         -------
-        tmin : float, optional
+        tmin
             Minimum thickness. If None, will be calculated as 3/1000 of the diagonal of the xy bounding box.
-        tmax : float, optional
+        tmax
             Maximum thickness. If None, will be calculated as 50/1000 of the diagonal of the xy bounding box.
         """
         if self.middle is None:
@@ -504,7 +504,7 @@ class MeshEnvelope(Envelope):
                 raise ValueError("Middle mesh is not available and cannot be interpolated.")
 
         middle = self.middle
-        rho = self.rho
+        rho = cast(float, self.rho)
         total_selfweight = 0.0
 
         # Use variable thickness from middle mesh vertices
@@ -541,16 +541,14 @@ class MeshEnvelope(Envelope):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             The form diagram to apply selfweight to.
-        normalize : bool, optional
+        normalize
             Whether or not normalize the selfweight to match the computed total selfweight, by default True
 
-        Returns
-        -------
-        None
-            The FormDiagram is modified in place
-
+        Notes
+        -----
+        The FormDiagram is modified in place
         """
         # Step 1: Check that middle mesh is present
         if self.middle is None:
@@ -632,7 +630,7 @@ class MeshEnvelope(Envelope):
                     z_fill = z_ub
 
                 zdiff = z_fill - z_ub
-                pz_fill = -a0 * zdiff * self.rho_fill
+                pz_fill = -a0 * zdiff * cast(float, self.rho_fill)
                 pz0 = formdiagram.vertex_attribute(vertex, "pz")
                 formdiagram.vertex_attribute(vertex, "pz", pz_fill + pz0)
                 fill_weight += abs(pz_fill)
@@ -659,13 +657,12 @@ class MeshEnvelope(Envelope):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             The form diagram to apply bounds to.
 
-        Returns
-        -------
-        None
-            The FormDiagram is modified in place.
+        Notes
+        -----
+        The FormDiagram is modified in place.
         """
         # Step 1: Check that intrados and extrados are present
         if self.intrados is None or self.extrados is None:
@@ -723,9 +720,7 @@ class MeshEnvelope(Envelope):
 
         ## TODO: Implement this
 
-    def sync_thickness_to_formdiagram(
-        self, formdiagram: FormDiagram, method: Literal["linear", "nearest", "cubic"] = "linear", extrapolate: bool = True
-    ) -> None:
+    def sync_thickness_to_formdiagram(self, formdiagram: FormDiagram, method: Literal["linear", "nearest", "cubic"] = "linear", extrapolate: bool = True) -> None:
         """Synchronize thickness attributes from middle mesh to form diagram using continuous interpolation.
 
         This method creates a continuous thickness map from the middle mesh and interpolates
@@ -734,11 +729,11 @@ class MeshEnvelope(Envelope):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             The form diagram whose vertex thickness attributes are updated.
-        method : {"linear", "nearest", "cubic"}, optional
+        method
             The SciPy interpolation method used in plan.
-        extrapolate : bool, optional
+        extrapolate
             Compatibility argument. Where interpolation yields a missing value,
             the method uses the envelope's default thickness.
 
@@ -791,7 +786,7 @@ class MeshEnvelope(Envelope):
         """Raise `NotImplementedError`. Use the mesh projection operations."""
         raise NotImplementedError("Implement compute_middle for specific envelope type.")
 
-    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float) -> Never:
+    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float | None = None) -> Never:
         """Raise `NotImplementedError`. Use `apply_bounds_to_formdiagram`."""
         raise NotImplementedError("Implement compute_bounds for specific envelope type.")
 
@@ -799,10 +794,10 @@ class MeshEnvelope(Envelope):
         """Raise `NotImplementedError`. Mesh bounds have no analytical derivative."""
         raise NotImplementedError("Implement compute_bounds_derivatives for specific envelope type.")
 
-    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float, fixed: Sequence[int]) -> Never:
+    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> Never:
         """Raise `NotImplementedError` for analytical mesh reaction bounds."""
         raise NotImplementedError("Implement compute_bound_react for specific envelope type.")
 
-    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float, fixed: Sequence[int]) -> Never:
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> Never:
         """Raise `NotImplementedError` for analytical mesh reaction derivatives."""
         raise NotImplementedError("Implement compute_bound_react_derivatives for specific envelope type.")

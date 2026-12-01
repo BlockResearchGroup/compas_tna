@@ -1,42 +1,42 @@
 import sys
+from collections.abc import Sequence
 
-import numpy.typing as npt
 from numpy.linalg import cond
-from scipy.linalg import cho_factor
-from scipy.linalg import cho_solve
-from scipy.linalg import lstsq
-from scipy.sparse.linalg import factorized
 
 from compas.linalg import normrow
+from compas_tna._scipy import SparseMatrix
+from compas_tna._scipy import cholesky_solve
+from compas_tna._scipy import least_squares
+from compas_tna._scipy import sparse_solver
+from compas_tna._typing import FloatArray
 
 EPS = 1 / sys.float_info.epsilon
 
 
-def parallelise(A: npt.NDArray, x: npt.NDArray, b: npt.NDArray, known: list[int]) -> npt.NDArray:
+def parallelise(A: FloatArray, x: FloatArray, b: FloatArray, known: list[int]) -> FloatArray:
     r"""Solve a system of linear equations with part of solution known.
 
     Parameters
     ----------
-    A : array
+    A
         Coefficient matrix represented as an (m x n) array.
-    b : array
+    b
         Right-hand-side represented as an (m x 1) array.
-    x : array
+    x
         Unknowns/knowns represented as an (n x 1) array.
-    known : list
+    known
         The indices of the known elements of ``x``.
 
     Returns
     -------
-    array: (n x 1) vector solution.
+    numpy.typing.NDArray[numpy.float64]
+        The (n, 1) solution with the known entries preserved.
 
     Notes
     -----
     Computes the solution of the system of linear equations.
 
-    .. math::
-
-        \mathbf{A} \mathbf{x} = \mathbf{b}
+    $$\mathbf{A} \mathbf{x} = \mathbf{b}$$
 
     Examples
     --------
@@ -55,13 +55,13 @@ def parallelise(A: npt.NDArray, x: npt.NDArray, b: npt.NDArray, known: list[int]
     A12 = A[unknown, :][:, known]
     b = b[unknown] - A12.dot(x[known])
     if cond(A11) < EPS:
-        x[unknown] = cho_solve(cho_factor(A11), b)
+        x[unknown] = cholesky_solve(A11, b)
         return x
-    x[unknown] = lstsq(A11, b)[0]  # type: ignore
+    x[unknown] = least_squares(A11, b)
     return x
 
 
-def parallelise_sparse(A, B, X, known):
+def parallelise_sparse(A: SparseMatrix, B: FloatArray, X: FloatArray, known: list[int]) -> FloatArray:
     """Solve for the unknown coordinates."""
     unknown = list(set(range(X.shape[0])) - set(known))
     if not unknown:
@@ -69,17 +69,26 @@ def parallelise_sparse(A, B, X, known):
     A11 = A[unknown, :][:, unknown]
     A12 = A[unknown, :][:, known]
     b = B[unknown] - A12.dot(X[known])
-    X[unknown] = factorized(A11.tocsc())(b)
+    X[unknown] = sparse_solver(A11)(b)
     return X
 
 
-def parallelise_nodal(xy, C, targets, i_nbrs, ij_e, fixed=None, kmax=100, lmin=None, lmax=None):
-    fixed = fixed or []
-    fixed = set(fixed)
+def parallelise_nodal(
+    xy: FloatArray,
+    C: SparseMatrix,
+    targets: FloatArray,
+    i_nbrs: dict[int, list[int]],
+    ij_e: dict[tuple[int, int], int],
+    fixed: Sequence[int] | None = None,
+    kmax: int = 100,
+    lmin: FloatArray | None = None,
+    lmax: FloatArray | None = None,
+) -> None:
+    fixed_vertices = set(fixed or [])
 
     n = xy.shape[0]
 
-    for k in range(kmax):
+    for _ in range(kmax):
         xy0 = xy.copy()
         uv = C.dot(xy)
         l = normrow(uv)  # noqa: E741
@@ -88,7 +97,7 @@ def parallelise_nodal(xy, C, targets, i_nbrs, ij_e, fixed=None, kmax=100, lmin=N
             apply_bounds(l, lmin, lmax)
 
         for j in range(n):
-            if j in fixed:
+            if j in fixed_vertices:
                 continue
 
             nbrs = i_nbrs[j]
@@ -120,7 +129,7 @@ def parallelise_nodal(xy, C, targets, i_nbrs, ij_e, fixed=None, kmax=100, lmin=N
                 xy[j] = c[:]
 
 
-def apply_bounds(x, xmin, xmax):
+def apply_bounds(x: FloatArray, xmin: FloatArray, xmax: FloatArray) -> None:
     xsmall = x < xmin
     xbig = x > xmax
     x[xsmall] = xmin[xsmall]

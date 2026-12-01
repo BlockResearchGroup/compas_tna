@@ -1,8 +1,10 @@
 from collections.abc import Sequence
 from typing import Any
+from typing import cast
 
 import numpy as np
 
+from compas.datastructures import Mesh
 from compas_tna._typing import Coordinates
 from compas_tna._typing import FloatArray
 from compas_tna.diagrams import FormDiagram
@@ -16,6 +18,8 @@ class ParametricEnvelope(Envelope):
     and implement the analytical evaluations. Use matching X and Y samples
     in model length units. Bounds are returned upper first.
     """
+
+    middle: Mesh | None
 
     def __init__(self, thickness: float = 0.50, **kwargs: Any) -> None:
         super().__init__(**kwargs)
@@ -53,7 +57,7 @@ class ParametricEnvelope(Envelope):
 
         Parameters
         -------
-        value : float
+        value
             The thickness value to set.
         """
         self._thickness = value
@@ -97,7 +101,7 @@ class ParametricEnvelope(Envelope):
         if self.middle is None:
             self.update_envelope()
 
-        return self.compute_volume() * self.rho
+        return self.compute_volume() * cast(float, self.rho)
 
     def compute_area(self) -> float:
         """Compute the area of the middle surface.
@@ -110,7 +114,7 @@ class ParametricEnvelope(Envelope):
         if self.middle is None:
             self.update_envelope()
 
-        return self.middle.area()
+        return cast(Mesh, self.middle).area()
 
     # =============================================================================
     # TNA-specific operations (accept formdiagram as parameter)
@@ -121,16 +125,14 @@ class ParametricEnvelope(Envelope):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             The form diagram to apply selfweight to.
-        normalize : bool, optional
+        normalize
             Whether or not normalize the selfweight to match the computed total selfweight, by default True
 
-        Returns
-        -------
-        None
-            The form diagram's vertical loads are overwritten in place.
-
+        Notes
+        -----
+        The form diagram's vertical loads are overwritten in place.
         """
         # Step 2: Compute the selfweight of the shell
         total_selfweight = self.compute_selfweight()
@@ -151,7 +153,7 @@ class ParametricEnvelope(Envelope):
         for vertex in form_.vertices():
             vertex_area = form_.vertex_area(vertex)
             thickness = self.thickness
-            pz = -vertex_area * thickness * self.rho
+            pz = -vertex_area * thickness * cast(float, self.rho)
             formdiagram.vertex_attribute(vertex, "pz", pz)
             total_pz += abs(pz)
 
@@ -175,20 +177,19 @@ class ParametricEnvelope(Envelope):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             The form diagram to apply bounds to.
 
-        Returns
-        -------
-        None
-            The FormDiagram is modified in place.
+        Notes
+        -----
+        The FormDiagram is modified in place.
         """
 
         xy = np.array(formdiagram.vertices_attributes("xy"))
         zub, zlb = self.compute_bounds(xy[:, 0], xy[:, 1])
         for i, key in enumerate(formdiagram.vertices()):
-            formdiagram.vertex_attribute(key, "ub", float(zub[i]))
-            formdiagram.vertex_attribute(key, "lb", float(zlb[i]))
+            formdiagram.vertex_attribute(key, "ub", float(zub[i].item()))
+            formdiagram.vertex_attribute(key, "lb", float(zlb[i].item()))
         # TODO: Future Cached properties could be added here
 
     def apply_target_heights_to_formdiagram(self, formdiagram: FormDiagram) -> None:
@@ -196,13 +197,12 @@ class ParametricEnvelope(Envelope):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             The form diagram to apply target heights to.
 
-        Returns
-        -------
-        None
-            The vertex `z` attribute is overwritten in place.
+        Notes
+        -----
+        The vertex `z` attribute is overwritten in place.
         """
 
         xy = np.array(formdiagram.vertices_attributes("xy"))
@@ -216,17 +216,20 @@ class ParametricEnvelope(Envelope):
 
         Parameters
         ----------
-        formdiagram : FormDiagram
+        formdiagram
             The form diagram to apply reaction bounds to.
 
-        Returns
-        -------
-        None
-            The FormDiagram is modified in place.
+        Notes
+        -----
+        The FormDiagram is modified in place.
         """
         fixed: list[int] = list(formdiagram.vertices_where({"is_support": True}))
         xy = np.array(formdiagram.vertices_attributes("xy"))
         bound_react = self.compute_bound_react(xy[:, 0], xy[:, 1], self.thickness, fixed)
+        if bound_react is None:
+            if fixed:
+                raise TypeError("This envelope does not provide reaction bounds.")
+            return
         for i, key in enumerate(fixed):
             formdiagram.vertex_attribute(key, "b", bound_react[i])
 
@@ -234,7 +237,7 @@ class ParametricEnvelope(Envelope):
         """Return the middle elevation at each of the matching plan samples."""
         raise NotImplementedError("Implement compute_middle for specific envelope type.")
 
-    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float) -> tuple[FloatArray, FloatArray]:
+    def compute_bounds(self, x: Coordinates, y: Coordinates, thickness: float | None = None) -> tuple[FloatArray, FloatArray]:
         """Return upper and lower elevations, each as an (n, 1) array."""
         raise NotImplementedError("Implement compute_bounds for specific envelope type.")
 
@@ -242,10 +245,10 @@ class ParametricEnvelope(Envelope):
         """Return analytical bound derivatives for the concrete envelope."""
         raise NotImplementedError("Implement compute_bounds_derivatives for specific envelope type.")
 
-    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float, fixed: Sequence[int]) -> FloatArray | None:
+    def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray | None:
         """Evaluate reaction bounds in the order of the support indices."""
         raise NotImplementedError("Implement compute_bound_react for specific envelope type.")
 
-    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float, fixed: Sequence[int]) -> FloatArray | None:
+    def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray | None:
         """Evaluate reaction-bound derivatives in support order."""
         raise NotImplementedError("Implement compute_bound_react_derivatives for specific envelope type.")

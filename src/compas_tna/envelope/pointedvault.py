@@ -29,29 +29,29 @@ def pointedvault_envelope(
     ----------
     cls : class
         The Envelope class to use for creating the envelope.
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    thickness : float, optional
+    thickness
         Thickness of the vault, by default 0.50
-    min_lb : float, optional
+    min_lb
         Parameter for lower bound in nodes in the boundary, by default 0.0
-    n : int, optional
+    n
         Number of vertices for the mesh, by default 100
-    hc : float, optional
+    hc
         Height in the middle point of the vault, by default 8.0
-    he : list, optional
+    he
         Height of the opening mid-span for each of the quadrants, by default None
-    hm : list, optional
+    hm
         Height of each quadrant center (spadrel), by default None
     rho : float, optional
         Density of the material in kN/m³, by default 25.0
 
     Returns
     -------
-    envelope : Envelope
-        The created envelope with intrados, extrados, and middle meshes.
+    tuple[Mesh, Mesh, Mesh]
+        The intrados, extrados, and middle meshes, in that order.
     """
     # Create base topology
     base_topology = create_cross_mesh(x_span=x_span, y_span=y_span, n=n)
@@ -76,43 +76,43 @@ def pointedvault_envelope(
 
 
 def pointedvault_middle(
-    x,
-    y,
-    min_lb,
-    x_span=(0.0, 10.0),
-    y_span=(0.0, 10.0),
-    hc=8.0,
-    he=None,
-    hm=None,
-    tol=1e-6,
-):
+    x: Coordinates,
+    y: Coordinates,
+    min_lb: float,
+    x_span: Coordinates = (0.0, 10.0),
+    y_span: Coordinates = (0.0, 10.0),
+    hc: float = 8.0,
+    he: Sequence[float] | None = None,
+    hm: Sequence[float] | None = None,
+    tol: float = 1e-6,
+) -> FloatArray:
     """Compute middle of a pointed vault based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    hc : float, optional
+    hc
         Height in the middle point of the vault, by default 8.0
-    he : [float, float, float, float], optional
+    he
         Height of the opening mid-span for each of the quadrants, by default None
-    hm : [float, float, float, float], optional
+    hm
         Height of each quadrant center (spadrel), by default None
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    middle : array
-        Values of the middle surface in the points
+    numpy.typing.NDArray[numpy.float64]
+        An (n, 1) array of middle elevations in sample order.
     """
 
     y1 = y_span[1]
@@ -122,16 +122,17 @@ def pointedvault_middle(
     lx = x1 - x0
     ly = y1 - y0
 
+    circle_1 = circle_2 = circle_3 = circle_4 = None
     if he and hm is None:
-        h1, k1, r1 = _circle_3points_xy([x0, he[1]], [(x1 + x0) / 2, hc], [x1, he[0]])
-        h2, k2, r2 = h1, k1, r1
-        h3, k3, r3 = _circle_3points_xy([y0, he[3]], [(y1 + y0) / 2, hc], [y1, he[2]])
-        h4, k4, r4 = h3, k3, r3
+        circle_1 = _circle_3points_xy([x0, he[1]], [(x1 + x0) / 2, hc], [x1, he[0]])
+        circle_2 = circle_1
+        circle_3 = _circle_3points_xy([y0, he[3]], [(y1 + y0) / 2, hc], [y1, he[2]])
+        circle_4 = circle_3
     elif hm and he:
-        h1, k1, r1 = _circle_3points_xy([(x1 + x0) / 2, hc], [3 * (x1 + x0) / 4, hm[0]], [x1, he[0]])
-        h2, k2, r2 = _circle_3points_xy([(x1 + x0) / 2, hc], [1 * (x1 + x0) / 4, hm[1]], [x0, he[1]])
-        h3, k3, r3 = _circle_3points_xy([(y1 + y0) / 2, hc], [3 * (y1 + y0) / 4, hm[2]], [y1, he[2]])
-        h4, k4, r4 = _circle_3points_xy([(y1 + y0) / 2, hc], [1 * (y1 + y0) / 4, hm[3]], [y0, he[3]])
+        circle_1 = _circle_3points_xy([(x1 + x0) / 2, hc], [3 * (x1 + x0) / 4, hm[0]], [x1, he[0]])
+        circle_2 = _circle_3points_xy([(x1 + x0) / 2, hc], [1 * (x1 + x0) / 4, hm[1]], [x0, he[1]])
+        circle_3 = _circle_3points_xy([(y1 + y0) / 2, hc], [3 * (y1 + y0) / 4, hm[2]], [y1, he[2]])
+        circle_4 = _circle_3points_xy([(y1 + y0) / 2, hc], [1 * (y1 + y0) / 4, hm[3]], [y0, he[3]])
 
     middle = zeros((len(x), 1))
 
@@ -140,7 +141,8 @@ def pointedvault_middle(
 
         if yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q1
             # Equation (xi - hx) ** 2 + (hi - kx) ** 2 = rx **2 to find the height of the pointed part (middle of quadrant) with that height one find the equivalent radius
-            if he:
+            if circle_1 is not None:
+                h1, k1, r1 = circle_1
                 hi = k1 + math.sqrt(r1**2 - (xi - h1) ** 2)
             else:
                 hi = hc
@@ -152,7 +154,8 @@ def pointedvault_middle(
 
         elif yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q3
             # Equation (xi - hy) ** 2 + (hi - ky) ** 2 = ry **2 to find the height of the pointed part (middle of quadrant) with that height one find the equivalent radius
-            if he:
+            if circle_3 is not None:
+                h3, k3, r3 = circle_3
                 hi = k3 + math.sqrt(r3**2 - (yi - h3) ** 2)
             else:
                 hi = hc
@@ -163,7 +166,8 @@ def pointedvault_middle(
                 zi = _sqrt((ri) ** 2 - (xi - (x1 - ri)) ** 2)
 
         elif yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q2
-            if he:
+            if circle_2 is not None:
+                h2, k2, r2 = circle_2
                 hi = k2 + math.sqrt(r2**2 - (xi - h2) ** 2)
             else:
                 hi = hc
@@ -174,7 +178,8 @@ def pointedvault_middle(
                 zi = _sqrt((ri) ** 2 - (yi - (y1 - ri)) ** 2)
 
         elif yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q4
-            if he:
+            if circle_4 is not None:
+                h4, k4, r4 = circle_4
                 hi = k4 + math.sqrt(r4**2 - (yi - h4) ** 2)
             else:
                 hi = hc
@@ -185,7 +190,7 @@ def pointedvault_middle(
                 zi = _sqrt((ri) ** 2 - (xi - (x1 - ri)) ** 2)
 
         else:
-            print("Vertex did not belong to any Q. (x,y) = ({0},{1})".format(xi, yi))
+            raise ValueError(f"Plan sample ({xi}, {yi}) falls outside the pointed vault quadrants.")
 
         middle[i] = zi
 
@@ -193,48 +198,46 @@ def pointedvault_middle(
 
 
 def pointedvault_bounds(
-    x,
-    y,
-    thk,
-    min_lb,
-    x_span=(0.0, 10.0),
-    y_span=(0.0, 10.0),
-    hc=8.0,
-    he=None,
-    hm=None,
-    tol=1e-6,
-):
+    x: Coordinates,
+    y: Coordinates,
+    thk: float,
+    min_lb: float,
+    x_span: Coordinates = (0.0, 10.0),
+    y_span: Coordinates = (0.0, 10.0),
+    hc: float = 8.0,
+    he: Sequence[float] | None = None,
+    hm: Sequence[float] | None = None,
+    tol: float = 1e-6,
+) -> tuple[FloatArray, FloatArray]:
     """Compute upper and lower bounds of a pointed vault based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the arch
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    hc : float, optional
+    hc
         Height in the middle point of the vault, by default 8.0
-    he : [float, float, float, float], optional
+    he
         Height of the opening mid-span for each of the quadrants, by default None
-    hm : [float, float, float, float], optional
+    hm
         Height of each quadrant center (spadrel), by default None
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    ub : array
-        Values of the upper bound in the points
-    lb : array
-        Values of the lower bound in the points
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Two (n, 1) arrays in sample order, with upper bounds first.
     """
 
     y1 = y_span[1]
@@ -251,19 +254,20 @@ def pointedvault_bounds(
     ly = y1 - y0
 
     if he:
-        he_ub = he.copy()
-        he_lb = he.copy()
+        he_ub = list(he)
+        he_lb = list(he)
         for i in range(len(he)):
             he_ub[i] += thk / 2
             he_lb[i] -= thk / 2
     if hm:
         raise NotImplementedError()
 
+    circle_1 = circle_2 = circle_3 = circle_4 = None
     if he and hm is None:
-        h1, k1, r1 = _circle_3points_xy([x0, he[1]], [(x1 + x0) / 2, hc], [x1, he[0]])
-        h2, k2, r2 = h1, k1, r1
-        h3, k3, r3 = _circle_3points_xy([y0, he[3]], [(y1 + y0) / 2, hc], [y1, he[2]])
-        h4, k4, r4 = h3, k3, r3
+        circle_1 = _circle_3points_xy([x0, he[1]], [(x1 + x0) / 2, hc], [x1, he[0]])
+        circle_2 = circle_1
+        circle_3 = _circle_3points_xy([y0, he[3]], [(y1 + y0) / 2, hc], [y1, he[2]])
+        circle_4 = circle_3
 
     ub = ones((len(x), 1))
     lb = ones((len(x), 1)) * -min_lb
@@ -272,7 +276,8 @@ def pointedvault_bounds(
         xi, yi = x[i], y[i]
 
         if yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q1
-            if he:
+            if circle_1 is not None:
+                h1, k1, r1 = circle_1
                 hi = k1 + math.sqrt(r1**2 - (xi - h1) ** 2)
             else:
                 hi = hc
@@ -288,7 +293,8 @@ def pointedvault_bounds(
                 lb[i] = _sqrt((ri_lb) ** 2 - (yi - (y1 - ri)) ** 2)
 
         elif yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q3
-            if he:
+            if circle_3 is not None:
+                h3, k3, r3 = circle_3
                 hi = k3 + math.sqrt(r3**2 - (yi - h3) ** 2)
             else:
                 hi = hc
@@ -303,7 +309,8 @@ def pointedvault_bounds(
                 lb[i] = _sqrt((ri_lb) ** 2 - (xi - (x1 - ri)) ** 2)
 
         elif yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q2
-            if he:
+            if circle_2 is not None:
+                h2, k2, r2 = circle_2
                 hi = k2 + math.sqrt(r2**2 - (xi - h2) ** 2)
             else:
                 hi = hc
@@ -318,7 +325,8 @@ def pointedvault_bounds(
                 lb[i] = _sqrt((ri_lb) ** 2 - (yi - (y1 - ri)) ** 2)
 
         elif yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q4
-            if he:
+            if circle_4 is not None:
+                h4, k4, r4 = circle_4
                 hi = k4 + math.sqrt(r4**2 - (yi - h4) ** 2)
             else:
                 hi = hc
@@ -341,48 +349,46 @@ def pointedvault_bounds(
 
 
 def pointedvault_bounds_derivatives(
-    x,
-    y,
-    thk,
-    min_lb,
-    x_span=(0.0, 10.0),
-    y_span=(0.0, 10.0),
-    hc=8.0,
-    he=None,
-    hm=None,
-    tol=1e-6,
-):
+    x: Coordinates,
+    y: Coordinates,
+    thk: float,
+    min_lb: float,
+    x_span: Coordinates = (0.0, 10.0),
+    y_span: Coordinates = (0.0, 10.0),
+    hc: float = 8.0,
+    he: Sequence[float] | None = None,
+    hm: Sequence[float] | None = None,
+    tol: float = 1e-6,
+) -> tuple[FloatArray, FloatArray]:
     """Computes the sensitivities of upper and lower bounds in the x, y coordinates and thickness specified.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the arch
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    hc : float, optional
+    hc
         Height in the middle point of the vault, by default 8.0
-    he : [float, float, float, float], optional
+    he
         Height of the opening mid-span for each of the quadrants, by default None
-    hm : [float, float, float, float], optional
+    hm
         Height of each quadrant center (spadrel), by default None
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    dub : array
-        Values of the sensitivities for the upper bound in the points
-    dlb : array
-        Values of the sensitivities for the lower bound in the points
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Upper and lower thickness derivatives as two (n, 1) arrays in sample order.
     """
 
     y1 = y_span[1]
@@ -399,8 +405,8 @@ def pointedvault_bounds_derivatives(
     ly = y1 - y0
 
     if he:
-        he_ub = he.copy()
-        he_lb = he.copy()
+        he_ub = list(he)
+        he_lb = list(he)
         for i in range(len(he)):
             he_ub[i] += thk / 2
             he_lb[i] -= thk / 2
@@ -412,11 +418,12 @@ def pointedvault_bounds_derivatives(
             hm_ub[i] += thk / 2
             hm_lb[i] -= thk / 2
 
+    circle_1 = circle_2 = circle_3 = circle_4 = None
     if he and hm is None:
-        h1, k1, r1 = _circle_3points_xy([x0, he[1]], [(x1 + x0) / 2, hc], [x1, he[0]])
-        h2, k2, r2 = h1, k1, r1
-        h3, k3, r3 = _circle_3points_xy([y0, he[3]], [(y1 + y0) / 2, hc], [y1, he[2]])
-        h4, k4, r4 = h3, k3, r3
+        circle_1 = _circle_3points_xy([x0, he[1]], [(x1 + x0) / 2, hc], [x1, he[0]])
+        circle_2 = circle_1
+        circle_3 = _circle_3points_xy([y0, he[3]], [(y1 + y0) / 2, hc], [y1, he[2]])
+        circle_4 = circle_3
 
     ub = ones((len(x), 1))
     lb = ones((len(x), 1)) * -min_lb
@@ -427,7 +434,8 @@ def pointedvault_bounds_derivatives(
         xi, yi = x[i], y[i]
 
         if yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q1
-            if he:
+            if circle_1 is not None:
+                h1, k1, r1 = circle_1
                 hi = k1 + math.sqrt(r1**2 - (xi - h1) ** 2)
             else:
                 hi = hc
@@ -444,7 +452,8 @@ def pointedvault_bounds_derivatives(
             dlb[i] = -1 / 2 * ri_lb / lb[i]
 
         elif yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q3
-            if he:
+            if circle_3 is not None:
+                h3, k3, r3 = circle_3
                 hi = k3 + math.sqrt(r3**2 - (yi - h3) ** 2)
             else:
                 hi = hc
@@ -461,7 +470,8 @@ def pointedvault_bounds_derivatives(
             dlb[i] = -1 / 2 * ri_lb / lb[i]
 
         elif yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q2
-            if he:
+            if circle_2 is not None:
+                h2, k2, r2 = circle_2
                 hi = k2 + math.sqrt(r2**2 - (xi - h2) ** 2)
             else:
                 hi = hc
@@ -478,7 +488,8 @@ def pointedvault_bounds_derivatives(
             dlb[i] = -1 / 2 * ri_lb / lb[i]
 
         elif yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q4
-            if he:
+            if circle_4 is not None:
+                h4, k4, r4 = circle_4
                 hi = k4 + math.sqrt(r4**2 - (yi - h4) ** 2)
             else:
                 hi = hc
@@ -504,44 +515,44 @@ def pointedvault_bounds_derivatives(
 
 
 def pointedvault_bound_react(
-    x,
-    y,
-    thk,
-    min_lb,
-    x_span=(0.0, 10.0),
-    y_span=(0.0, 10.0),
-    hc=8.0,
-    he=None,
-    hm=None,
-    tol=1e-6,
-):
+    x: Coordinates,
+    y: Coordinates,
+    thk: float,
+    min_lb: float,
+    x_span: Coordinates = (0.0, 10.0),
+    y_span: Coordinates = (0.0, 10.0),
+    hc: float = 8.0,
+    he: Sequence[float] | None = None,
+    hm: Sequence[float] | None = None,
+    tol: float = 1e-6,
+) -> None:
     """Compute the bounds on the reaction vector of the pointed cross vault."""
     pass
 
 
 def pointedvault_bound_react_derivatives(
-    x,
-    y,
-    thk,
-    min_lb,
-    x_span=(0.0, 10.0),
-    y_span=(0.0, 10.0),
-    hc=8.0,
-    he=None,
-    hm=None,
-    tol=1e-6,
-):
+    x: Coordinates,
+    y: Coordinates,
+    thk: float,
+    min_lb: float,
+    x_span: Coordinates = (0.0, 10.0),
+    y_span: Coordinates = (0.0, 10.0),
+    hc: float = 8.0,
+    he: Sequence[float] | None = None,
+    hm: Sequence[float] | None = None,
+    tol: float = 1e-6,
+) -> None:
     """Compute the sensitivities of the bounds on the reaction vector of the pointed cross vault."""
     pass
 
 
-def _find_r_given_h_l(h, length):
+def _find_r_given_h_l(h: float, length: float) -> float:
     r = h**2 / length + length / 4
 
     return r
 
 
-def _circle_3points_xy(p1, p2, p3):
+def _circle_3points_xy(p1: Sequence[float], p2: Sequence[float], p3: Sequence[float]) -> tuple[float, float, float]:
     x1 = p1[0]
     z1 = p1[1]
     x2 = p2[0]
@@ -574,7 +585,7 @@ def _circle_3points_xy(p1, p2, p3):
     return h, k, r
 
 
-def _sqrt(x):
+def _sqrt(x: float) -> float:
     try:
         sqrt_x = math.sqrt(x)
     except BaseException:

@@ -1,63 +1,58 @@
+from collections.abc import Callable
+from collections.abc import Sequence
+from typing import cast
+
 from compas.geometry import midpoint_point_point_xy
 
 
 def parallelise_edges(
-    xy,
-    edges,
-    targets,
-    i_nbrs,
-    ij_e,
-    fixed=None,
-    kmax=100,
-    lmin=None,
-    lmax=None,
-    callback=None,
-):
+    xy: list[list[float]],
+    edges: list[list[int]],
+    targets: Sequence[Sequence[float]],
+    i_nbrs: dict[int, list[int]],
+    ij_e: dict[tuple[int, int], int],
+    fixed: Sequence[int] | None = None,
+    kmax: int = 100,
+    lmin: list[float] | None = None,
+    lmax: list[float] | None = None,
+    callback: Callable[[int, list[list[float]], list[list[int]]], None] | None = None,
+) -> None:
     """Parallelise the edges of a mesh to given target vectors.
 
     Parameters
     ----------
-    xy : list
+    xy
         The XY coordinates of the vertices of the edges.
-    edges : list
+    edges
         The edges as pairs of indices in ``xy``.
-    targets : list
+    targets
         A target vector for every edge.
-    i_nbrs : dict
+    i_nbrs
         A list of neighbours per vertex.
-    ij_e : dict
+    ij_e
         An edge index per vertex pair.
-    fixed : list, optional
+    fixed
         The fixed nodes of the mesh.
         Default is ``None``.
-    kmax : int, optional
+    kmax
         Maximum number of iterations.
         Default is ``100``.
-    lmin : list, optional
+    lmin
         Minimum length per edge.
         Default is ``None``.
-    lmax : list, optional
+    lmax
         Maximum length per edge.
         Default is ``None``.
-    callback : callable, optional
+    callback
         A user-defined callback function to be executed after every iteration.
         Default is ``None``.
-
-    Returns
-    -------
-    None
-
-    Examples
-    --------
-    >>>
 
     """
     if callback:
         if not callable(callback):
             raise Exception("The provided callback is not callable.")
 
-    fixed = fixed or []
-    fixed = set(fixed)
+    fixed_vertices = set(fixed or [])
 
     n = len(xy)
 
@@ -73,7 +68,7 @@ def parallelise_edges(
             lengths[:] = [min(a, b) for a, b in zip(lengths, lmax)]
 
         for j in range(n):
-            if j in fixed:
+            if j in fixed_vertices:
                 continue
 
             nbrs = i_nbrs[j]
@@ -103,7 +98,7 @@ def parallelise_edges(
             e = ij_e[(i, j)]
 
             if lengths[e] == 0.0:
-                c = midpoint_point_point_xy(xy[i], xy[j])
+                c = cast(list[float], midpoint_point_point_xy(xy[i], xy[j]))
                 xy[i][:] = c[:][:2]
                 xy[j][:] = c[:][:2]
 

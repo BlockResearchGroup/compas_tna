@@ -26,7 +26,7 @@ class FormDiagramNumData:
         self._thickness = None
         self._uv: list[tuple[int, int]] | None = None
         self._ij: list[tuple[int, int]] | None = None
-        self._C: sps.csr_matrix | None = None
+        self._connectivity: sps.csr_matrix | None = None
         self._q: FloatArray | None = None
         self._f: FloatArray | None = None
         self._r: FloatArray | None = None
@@ -94,9 +94,9 @@ class FormDiagramNumData:
     @property
     def C(self) -> sps.csr_matrix:
         """Connectivity matrix with one row per structural edge."""
-        if self._C is None:
-            self._C = connectivity_matrix(self.ij, "csr")
-        return self._C
+        if self._connectivity is None:
+            self._connectivity = connectivity_matrix(self.ij, "csr")
+        return self._connectivity
 
     @property
     def q(self) -> FloatArray:

@@ -24,25 +24,21 @@ def crossvault_envelope(
 
     Parameters
     ----------
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    thickness : float, optional
+    thickness
         Thickness of the vault, by default 0.50
-    min_lb : float, optional
+    min_lb
         Parameter for lower bound in nodes in the boundary, by default 0.0
-    n : int, optional
+    n
         Number of vertices for the mesh, by default 100
 
     Returns
     -------
-    middle : Mesh
-        Middle mesh
-    intrados : Mesh
-        Intrados mesh
-    extrados : Mesh
-        Extrados mesh
+    tuple[Mesh, Mesh, Mesh]
+        The intrados, extrados, and middle meshes, in that order.
     """
     # Create base topology
     base_topology = create_cross_mesh(x_span=x_span, y_span=y_span, n=n)
@@ -66,28 +62,28 @@ def crossvault_envelope(
     return intrados, extrados, middle
 
 
-def crossvault_middle(x, y, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0), tol=1e-6):
+def crossvault_middle(x: Coordinates, y: Coordinates, min_lb: float, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), tol: float = 1e-6) -> FloatArray:
     """Compute middle of a crossvault based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    x_span : tuple, optional
+    x_span
         span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         span of the vault in y direction, by default (0.0, 10.0)
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    z : array
-        Values of the middle surface in the points
+    numpy.typing.NDArray[numpy.float64]
+        An (n, 1) array of middle elevations in sample order.
     """
 
     y1 = y_span[1]
@@ -130,32 +126,32 @@ def crossvault_middle(x, y, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0), tol=
     return z
 
 
-def crossvault_bounds(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0), tol=1e-6):
+def crossvault_bounds(
+    x: Coordinates, y: Coordinates, thk: float, min_lb: float, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), tol: float = 1e-6
+) -> tuple[FloatArray, FloatArray]:
     """Compute upper and lower bounds of an crossvault based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the arch
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    x_span : tuple, optional
+    x_span
         span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         span of the vault in y direction, by default (0.0, 10.0)
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    ub : array
-        Values of the upper bound in the points
-    lb : array
-        Values of the lower bound in the points
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Two (n, 1) arrays in sample order, with upper bounds first.
     """
 
     y1 = y_span[1]
@@ -191,11 +187,9 @@ def crossvault_bounds(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0),
         hxd_ub = math.sqrt((rx_ub) ** 2 - ((xd_ub - x0_ub) - rx_ub) ** 2)
         hyd_ub = math.sqrt((ry_ub) ** 2 - ((yd_ub - y0_ub) - ry_ub) ** 2)
 
-        intrados_null = False
-
-        if (yi > y1_lb and (xi > x1_lb or xi < x0_lb)) or (yi < y0_lb and (xi > x1_lb or xi < x0_lb)):
-            intrados_null = True
-        else:
+        intrados = None
+        outside_intrados_corner = (yi > y1_lb or yi < y0_lb) and (xi > x1_lb or xi < x0_lb)
+        if not outside_intrados_corner:
             yi_intra = yi
             xi_intra = xi
             if yi > y1_lb:
@@ -212,21 +206,27 @@ def crossvault_bounds(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0),
             hxd_lb = _sqrt(((rx_lb) ** 2 - ((xd_lb - x0_lb) - rx_lb) ** 2))
             hyd_lb = _sqrt(((ry_lb) ** 2 - ((yd_lb - y0_lb) - ry_lb) ** 2))
 
+            intrados = xi_intra, yi_intra, hxd_lb, hyd_lb
+
         if yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q1
             ub[i] = hc_ub * (hxd_ub + math.sqrt((ry_ub) ** 2 - ((yi - y0_ub) - ry_ub) ** 2)) / (rx_ub + ry_ub)
-            if not intrados_null:
+            if intrados is not None:
+                xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
                 lb[i] = hc_lb * (hxd_lb + math.sqrt((ry_lb) ** 2 - ((yi_intra - y0_lb) - ry_lb) ** 2)) / (rx_lb + ry_lb)
         elif yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q3
             ub[i] = hc_ub * (hyd_ub + math.sqrt((rx_ub) ** 2 - ((xi - x0_ub) - rx_ub) ** 2)) / (rx_ub + ry_ub)
-            if not intrados_null:
+            if intrados is not None:
+                xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
                 lb[i] = hc_lb * (hyd_lb + math.sqrt((rx_lb) ** 2 - ((xi_intra - x0_lb) - rx_lb) ** 2)) / (rx_lb + ry_lb)
         elif yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q2
             ub[i] = hc_ub * (hxd_ub + math.sqrt((ry_ub) ** 2 - ((yi - y0_ub) - ry_ub) ** 2)) / (rx_ub + ry_ub)
-            if not intrados_null:
+            if intrados is not None:
+                xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
                 lb[i] = hc_lb * (hxd_lb + math.sqrt((ry_lb) ** 2 - ((yi_intra - y0_lb) - ry_lb) ** 2)) / (rx_lb + ry_lb)
         elif yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q4
             ub[i] = hc_ub * (hyd_ub + math.sqrt((rx_ub) ** 2 - ((xi - x0_ub) - rx_ub) ** 2)) / (rx_ub + ry_ub)
-            if not intrados_null:
+            if intrados is not None:
+                xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
                 lb[i] = hc_lb * (hyd_lb + math.sqrt((rx_lb) ** 2 - ((xi_intra - x0_lb) - rx_lb) ** 2)) / (rx_lb + ry_lb)
         else:
             print("Error Q. (x,y) = ({0},{1})".format(xi, yi))
@@ -234,32 +234,33 @@ def crossvault_bounds(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0),
     return ub, lb
 
 
-def crossvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0), tol=1e-6):
+def crossvault_bounds_derivatives(
+    x: Coordinates, y: Coordinates, thk: float, min_lb: float, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), tol: float = 1e-6
+) -> tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]:
     """Computes the sensitivities of upper and lower bounds in the x, y coordinates and thickness specified.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the arch
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    dub : array
-        Values of the sensitivities for the upper bound in the points
-    dlb : array
-        Values of the sensitivities for the lower bound in the points
+    tuple[FloatArray, FloatArray, FloatArray, FloatArray, FloatArray, FloatArray]
+        Upper and lower thickness derivatives, then upper X and Y derivatives,
+        then lower X and Y derivatives, all in sample order.
     """
 
     y1 = y_span[1]
@@ -305,11 +306,9 @@ def crossvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=
         hxd_ub = math.sqrt((rx_ub) ** 2 - ((xd_ub - x0_ub) - rx_ub) ** 2)
         hyd_ub = math.sqrt((ry_ub) ** 2 - ((yd_ub - y0_ub) - ry_ub) ** 2)
 
-        intrados_null = False
-
-        if (yi > y1_lb and (xi > x1_lb or xi < x0_lb)) or (yi < y0_lb and (xi > x1_lb or xi < x0_lb)):
-            intrados_null = True
-        else:
+        intrados = None
+        outside_intrados_corner = (yi > y1_lb or yi < y0_lb) and (xi > x1_lb or xi < x0_lb)
+        if not outside_intrados_corner:
             yi_intra = yi
             xi_intra = xi
             if yi > y1_lb:
@@ -326,12 +325,15 @@ def crossvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=
             hxd_lb = _sqrt(((rx_lb) ** 2 - ((xd_lb - x0_lb) - rx_lb) ** 2))
             hyd_lb = _sqrt(((ry_lb) ** 2 - ((yd_lb - y0_lb) - ry_lb) ** 2))
 
+            intrados = xi_intra, yi_intra, hxd_lb, hyd_lb
+
         if yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q1
             ub[i] = hc_ub * (hxd_ub + math.sqrt((ry_ub) ** 2 - ((yi - y0_ub) - ry_ub) ** 2)) / (rx_ub + ry_ub)
             dub[i] = 1 / 2 * ry_ub / ub[i] * hc_ub / ((rx_ub + ry_ub) / 2)
             # dubdx[i, i] += 0.0
             dubdy[i, i] += -(yi - yc) / ub[i]
-            if not intrados_null:
+            if intrados is not None:
+                xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
                 lb[i] = hc_lb * (hxd_lb + math.sqrt((ry_lb) ** 2 - ((yi_intra - y0_lb) - ry_lb) ** 2)) / (rx_lb + ry_lb)
                 dlb[i] = -1 / 2 * ry_lb / lb[i] * hc_lb / ((rx_lb + ry_lb) / 2)
                 # dlbdx[i, i] += 0.0
@@ -341,7 +343,8 @@ def crossvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=
             dub[i] = 1 / 2 * rx_ub / ub[i] * hc_ub / ((rx_ub + ry_ub) / 2)
             # dubdy[i, i] += 0.0
             dubdx[i, i] += -(xi - xc) / ub[i]
-            if not intrados_null:
+            if intrados is not None:
+                xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
                 lb[i] = hc_lb * (hyd_lb + math.sqrt((rx_lb) ** 2 - ((xi_intra - x0_lb) - rx_lb) ** 2)) / (rx_lb + ry_lb)
                 dlb[i] = -1 / 2 * rx_lb / lb[i] * hc_lb / ((rx_lb + ry_lb) / 2)
                 # dlbdy[i, i] += 0.0
@@ -351,7 +354,8 @@ def crossvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=
             dub[i] = 1 / 2 * ry_ub / ub[i] * hc_ub / ((rx_ub + ry_ub) / 2)
             # dubdx[i, i] += 0.0
             dubdy[i, i] += -(yi - yc) / ub[i]
-            if not intrados_null:
+            if intrados is not None:
+                xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
                 lb[i] = hc_lb * (hxd_lb + math.sqrt((ry_lb) ** 2 - ((yi_intra - y0_lb) - ry_lb) ** 2)) / (rx_lb + ry_lb)
                 dlb[i] = -1 / 2 * ry_lb / lb[i] * hc_lb / ((rx_lb + ry_lb) / 2)
                 # dlbdx[i, i] += 0.0
@@ -361,7 +365,8 @@ def crossvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=
             dub[i] = 1 / 2 * rx_ub / ub[i] * hc_ub / ((rx_ub + ry_ub) / 2)
             # dubdy[i, i] += 0.0
             dubdx[i, i] += -(xi - xc) / ub[i]
-            if not intrados_null:
+            if intrados is not None:
+                xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
                 lb[i] = hc_lb * (hyd_lb + math.sqrt((rx_lb) ** 2 - ((xi_intra - x0_lb) - rx_lb) ** 2)) / (rx_lb + ry_lb)
                 dlb[i] = -1 / 2 * rx_lb / lb[i] * hc_lb / ((rx_lb + ry_lb) / 2)
                 # dlbdy[i, i] += 0.0
@@ -372,17 +377,21 @@ def crossvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=
     return dub, dlb, dubdx, dubdy, dlbdx, dlbdy
 
 
-def crossvault_bound_react(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0), tol=1e-6):
+def crossvault_bound_react(
+    x: Coordinates, y: Coordinates, thk: float, min_lb: float, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), tol: float = 1e-6
+) -> None:
     """Compute the bounds on the reaction vector of the crossvault."""
     pass
 
 
-def crossvault_bound_react_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0), tol=1e-6):
+def crossvault_bound_react_derivatives(
+    x: Coordinates, y: Coordinates, thk: float, min_lb: float, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), tol: float = 1e-6
+) -> None:
     """Compute the sensitivities of the bounds on the reaction vector of the crossvault."""
     pass
 
 
-def _sqrt(x):
+def _sqrt(x: float) -> float:
     try:
         sqrt_x = math.sqrt(x)
     except BaseException:

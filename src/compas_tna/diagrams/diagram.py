@@ -10,23 +10,23 @@ class Diagram(Mesh):
 
         Parameters
         ----------
-        tol : float, optional
+        tol
             Boundary angle threshold in degrees. Boundary vertices of degree two
             are always included. Other boundary vertices are included when the
             angle between their boundary edges is smaller than this threshold.
 
         Returns
         -------
-        vertices : list[int]
+        list[int]
             Corner vertex keys in boundary iteration order.
 
         """
-        vertices = []
+        vertices: list[int] = []
         for vertex in self.vertices_on_boundary():
             if self.vertex_degree(vertex) == 2:
                 vertices.append(vertex)
             else:
-                nbrs = []
+                nbrs: list[int] = []
                 for nbr in self.vertex_neighbors(vertex):
                     if self.is_edge_on_boundary((vertex, nbr)):
                         nbrs.append(nbr)

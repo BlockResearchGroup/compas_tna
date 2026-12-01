@@ -27,31 +27,27 @@ def barrelvault_envelope(
 
     Parameters
     ----------
-    rise : float, optional
+    rise
         Height of the arch, by default 1.0
-    span : float, optional
+    span
         Span of the arch, by default 10.0
-    x0 : float, optional
+    x0
         Starting coordinate of the arch, by default 0.0
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction (perpendicular to arch), by default (0.0, 10.0)
-    thickness : float, optional
+    thickness
         Thickness of the vault, by default 0.50
-    min_lb : float, optional
+    min_lb
         Parameter for lower bound in nodes in the boundary, by default 0.0
-    nx : int, optional
+    nx
         Number of vertices in x direction, by default 20
-    ny : int, optional
+    ny
         Number of vertices in y direction, by default 10
 
     Returns
     -------
-    middle : Mesh
-        Middle mesh
-    intrados : Mesh
-        Intrados mesh
-    extrados : Mesh
-        Extrados mesh
+    tuple[Mesh, Mesh, Mesh]
+        The intrados, extrados, and middle meshes, in that order.
     """
     # Create base topology (rectangular mesh)
     x_span = (x0, x0 + span)
@@ -76,28 +72,28 @@ def barrelvault_envelope(
     return intrados, extrados, middle
 
 
-def barrelvault_middle(x, y, rise, span, x0, min_lb):
+def barrelvault_middle(x: Coordinates, y: Coordinates, rise: float, span: float, x0: float, min_lb: float) -> FloatArray:
     """Compute middle of a barrel vault based on the parameters.
 
     Parameters
     ----------
-    x : array
+    x
         x-coordinates of the points
-    y : array
+    y
         y-coordinates of the points (not used, but kept for consistency)
-    rise : float
+    rise
         Height of the arch
-    span : float
+    span
         Span of the arch
-    x0 : float
+    x0
         Starting coordinate of the arch
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
 
     Returns
     -------
-    z : array
-        Values of the middle surface in the points
+    numpy.typing.NDArray[numpy.float64]
+        An (n, 1) array of middle elevations in sample order.
     """
     # Calculate arch geometry
     radius = rise / 2 + (span**2 / (8 * rise))
@@ -124,32 +120,30 @@ def barrelvault_middle(x, y, rise, span, x0, min_lb):
     return z
 
 
-def barrelvault_bounds(x, y, rise, span, x0, thk, min_lb):
+def barrelvault_bounds(x: Coordinates, y: Coordinates, rise: float, span: float, x0: float, thk: float, min_lb: float) -> tuple[FloatArray, FloatArray]:
     """Compute upper and lower bounds of a barrel vault based on the parameters.
 
     Parameters
     ----------
-    x : array
+    x
         x-coordinates of the points
-    y : array
+    y
         y-coordinates of the points (not used, but kept for consistency)
-    rise : float
+    rise
         Height of the arch
-    span : float
+    span
         Span of the arch
-    x0 : float
+    x0
         Starting coordinate of the arch
-    thk : float
+    thk
         Thickness of the vault
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
 
     Returns
     -------
-    ub : array
-        Values of the upper bound in the points
-    lb : array
-        Values of the lower bound in the points
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Two (n, 1) arrays in sample order, with upper bounds first.
     """
     # Calculate arch geometry
     radius = rise / 2 + (span**2 / (8 * rise))
@@ -185,32 +179,30 @@ def barrelvault_bounds(x, y, rise, span, x0, thk, min_lb):
     return ub, lb
 
 
-def barrelvault_bounds_derivatives(x, y, rise, span, x0, thk, min_lb):
+def barrelvault_bounds_derivatives(x: Coordinates, y: Coordinates, rise: float, span: float, x0: float, thk: float, min_lb: float) -> tuple[FloatArray, FloatArray]:
     """Computes the sensitivities of upper and lower bounds in the x, y coordinates and thickness specified.
 
     Parameters
     ----------
-    x : array
+    x
         x-coordinates of the points
-    y : array
+    y
         y-coordinates of the points (not used, but kept for consistency)
-    rise : float
+    rise
         Height of the arch
-    span : float
+    span
         Span of the arch
-    x0 : float
+    x0
         Starting coordinate of the arch
-    thk : float
+    thk
         Thickness of the vault
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
 
     Returns
     -------
-    dub : array
-        Values of the sensitivities for the upper bound in the points (dzub/dt)
-    dlb : array
-        Values of the sensitivities for the lower bound in the points (dzlb/dt)
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Upper and lower thickness derivatives as two (n, 1) arrays in sample order.
     """
     # Calculate arch geometry
     radius = rise / 2 + (span**2 / (8 * rise))
@@ -249,13 +241,13 @@ def barrelvault_bounds_derivatives(x, y, rise, span, x0, thk, min_lb):
     return dub, dlb
 
 
-def barrelvault_bound_react(x, y, rise, span, x0, thk, min_lb, fixed):
+def barrelvault_bound_react(x: Coordinates, y: Coordinates, rise: float, span: float, x0: float, thk: float, min_lb: float, fixed: Sequence[int] | None) -> None:
     """Compute the bounds on the reaction vector of the barrel vault."""
     # TODO: Implement if needed
     pass
 
 
-def barrelvault_bound_react_derivatives(x, y, rise, span, x0, thk, min_lb, fixed):
+def barrelvault_bound_react_derivatives(x: Coordinates, y: Coordinates, rise: float, span: float, x0: float, thk: float, min_lb: float, fixed: Sequence[int] | None) -> None:
     """Compute the sensitivities of the bounds on the reaction vector of the barrel vault."""
     # TODO: Implement if needed
     pass

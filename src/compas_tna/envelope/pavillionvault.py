@@ -25,27 +25,23 @@ def pavillionvault_envelope(
 
     Parameters
     ----------
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    thickness : float, optional
+    thickness
         Thickness of the vault, by default 0.50
-    min_lb : float, optional
+    min_lb
         Parameter for lower bound in nodes in the boundary, by default 0.0
-    n : int, optional
+    n
         Number of vertices for the mesh, by default 100
-    spr_angle : float, optional
+    spr_angle
         Springing angle, by default 0.0
 
     Returns
     -------
-    intrados : Mesh
-        Intrados mesh
-    extrados : Mesh
-        Extrados mesh
-    middle : Mesh
-        Middle mesh
+    tuple[Mesh, Mesh, Mesh]
+        The intrados, extrados, and middle meshes, in that order.
     """
     # Create base topology
     base_topology = create_cross_mesh(x_span=x_span, y_span=y_span, n=n)
@@ -75,28 +71,30 @@ def pavillionvault_envelope(
     return intrados, extrados, middle
 
 
-def pavillionvault_middle(x, y, x_span=(0.0, 10.0), y_span=(0.0, 10.0), spr_angle=0.0, tol=1e-6):
+def pavillionvault_middle(
+    x: Coordinates, y: Coordinates, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), spr_angle: float = 0.0, tol: float = 1e-6
+) -> FloatArray:
     """Compute middle of a pavillion vault based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    spr_angle : float, optional
+    spr_angle
         Springing angle, by default 0.0
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    z : array
-        Values of the middle surface in the points
+    numpy.typing.NDArray[numpy.float64]
+        An (n, 1) array of middle elevations in sample order.
     """
 
     x0, x1 = x_span
@@ -133,34 +131,34 @@ def pavillionvault_middle(x, y, x_span=(0.0, 10.0), y_span=(0.0, 10.0), spr_angl
     return z
 
 
-def pavillionvault_bounds(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0), spr_angle=0.0, tol=1e-6):
+def pavillionvault_bounds(
+    x: Coordinates, y: Coordinates, thk: float, min_lb: float, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), spr_angle: float = 0.0, tol: float = 1e-6
+) -> tuple[FloatArray, FloatArray]:
     """Compute upper and lower bounds of a pavillionvault based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the vault
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    spr_angle : float, optional
+    spr_angle
         Springing angle, by default 0.0
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    ub : array
-        Values of the upper bound in the points
-    lb : array
-        Values of the lower bound in the points
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Two (n, 1) arrays in sample order, with upper bounds first.
     """
 
     x0, x1 = x_span
@@ -221,32 +219,32 @@ def pavillionvault_bounds(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10
     return ub, lb
 
 
-def pavillionvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_span=(0.0, 10.0), tol=1e-6):
+def pavillionvault_bounds_derivatives(
+    x: Coordinates, y: Coordinates, thk: float, min_lb: float, x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0), tol: float = 1e-6
+) -> tuple[FloatArray, FloatArray]:
     """Computes the sensitivities of upper and lower bounds in the x, y coordinates and thickness specified.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the vault
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
-    tol : float, optional
+    tol
         Tolerance, by default 1e-6
 
     Returns
     -------
-    dub : array
-        Values of the sensitivities for the upper bound in the points
-    dlb : array
-        Values of the sensitivities for the lower bound in the points
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Upper and lower thickness derivatives as two (n, 1) arrays in sample order.
     """
 
     x0, x1 = x_span
@@ -307,28 +305,30 @@ def pavillionvault_bounds_derivatives(x, y, thk, min_lb, x_span=(0.0, 10.0), y_s
     return dub, dlb  # ub, lb
 
 
-def pavillionvault_bound_react(x, y, thk, fixed, x_span=(0.0, 10.0), y_span=(0.0, 10.0)):
+def pavillionvault_bound_react(
+    x: Coordinates, y: Coordinates, thk: float, fixed: Sequence[int], x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0)
+) -> FloatArray:
     """Computes the reaction bounds of a pavillion vault for a given thickness
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the vault
-    fixed : list
+    fixed
         The list with indexes of the fixed vertices
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
 
     Returns
     -------
-    b : array
-        Values of the reaction bounds
+    numpy.typing.NDArray[numpy.float64]
+        An (s, 2) array in support order with X and Y components, respectively.
     """
 
     x0, x1 = x_span
@@ -350,28 +350,30 @@ def pavillionvault_bound_react(x, y, thk, fixed, x_span=(0.0, 10.0), y_span=(0.0
     return abs(b)
 
 
-def pavillionvault_bound_react_derivatives(x, y, thk, fixed, x_span=(0.0, 10.0), y_span=(0.0, 10.0)):
+def pavillionvault_bound_react_derivatives(
+    x: Coordinates, y: Coordinates, thk: float, fixed: Sequence[int], x_span: Coordinates = (0.0, 10.0), y_span: Coordinates = (0.0, 10.0)
+) -> FloatArray:
     """Computes the sensitivities of the reaction bounds of a pavillion vault for a given thickness
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the vault
-    fixed : list
+    fixed
         The list with indexes of the fixed vertices
-    x_span : tuple, optional
+    x_span
         Span of the vault in x direction, by default (0.0, 10.0)
-    y_span : tuple, optional
+    y_span
         Span of the vault in y direction, by default (0.0, 10.0)
 
     Returns
     -------
-    db : array
-        Values of the sensitivities of the reaction bounds in the points
+    numpy.typing.NDArray[numpy.float64]
+        An (s, 2) array in support order with X and Y components, respectively.
     """
 
     x0, x1 = x_span
@@ -472,21 +474,27 @@ class PavillionVaultEnvelope(ParametricEnvelope):
     def compute_bound_react(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray:
         """Evaluate reaction bounds for the pavilion vault.
 
-        This entry point currently raises `TypeError` because it passes an
-        unsupported tolerance to the pavilion reaction helper."""
+        Pass the support indices in the desired output order. The result
+        is an (n, 2) array with one row per support.
+        """
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
-        return pavillionvault_bound_react(x, y, thickness, fixed, x_span=self.x_span, y_span=self.y_span, tol=1e-6)
+        if fixed is None:
+            raise TypeError("Support indices are required.")
+        return pavillionvault_bound_react(x, y, thickness, fixed, x_span=self.x_span, y_span=self.y_span)
 
     def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray:
         """Evaluate reaction-bound thickness derivatives for the pavilion vault.
 
-        This entry point currently raises `TypeError` because it passes an
-        unsupported tolerance to the pavilion reaction helper."""
+        Pass the support indices in the desired output order. The result
+        is an (n, 2) array with one row per support.
+        """
         if thickness is None:
             thickness = self.thickness
         else:
             self.thickness = thickness
-        return pavillionvault_bound_react_derivatives(x, y, thickness, fixed, x_span=self.x_span, y_span=self.y_span, tol=1e-6)
+        if fixed is None:
+            raise TypeError("Support indices are required.")
+        return pavillionvault_bound_react_derivatives(x, y, thickness, fixed, x_span=self.x_span, y_span=self.y_span)

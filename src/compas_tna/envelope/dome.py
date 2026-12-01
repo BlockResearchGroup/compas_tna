@@ -26,31 +26,28 @@ def dome_envelope(
 
     Parameters
     ----------
-    center : tuple, optional
+    center
         x, y coordinates of the center of the dome, by default (5.0, 5.0)
-    radius : float, optional
+    radius
         The radius of the dome, by default 5.0
-    thickness : float, optional
+    thickness
         Thickness of the dome, by default 0.50
-    min_lb : float, optional
+    min_lb
         Parameter for lower bound in nodes in the boundary, by default 0.0
-    n_hoops : int, optional
+    n_hoops
         Number of hoops for the mesh, by default 24
-    n_parallels : int, optional
+    n_parallels
         Number of parallels for the mesh, by default 40
-    r_oculus : float, optional
+    r_oculus
         Radius of the oculus (opening at the top), by default 0.0
 
     Returns
     -------
-    middle : Mesh
-        Middle mesh
-    intrados : Mesh
-        Intrados mesh
-    extrados : Mesh
-        Extrados mesh
+    tuple[Mesh, Mesh, Mesh]
+        The intrados, extrados, and middle meshes, in that order.
     """
     # Create meshes for different radii
+    middle = intrados = extrados = None
     for radius_current in [radius, radius - thickness / 2, radius + thickness / 2]:
         base_topology = create_circular_radial_spaced_mesh(
             center=center,
@@ -71,6 +68,9 @@ def dome_envelope(
         elif radius_current == radius + thickness / 2:
             extrados = Mesh.from_vertices_and_faces(xyzt, faces_i)
 
+    if middle is None or intrados is None or extrados is None:
+        raise ValueError("The middle, intrados and extrados must have distinct radii.")
+
     # Set thickness attributes
     middle.update_default_vertex_attributes(thickness=thickness)
     intrados.update_default_vertex_attributes(thickness=thickness)
@@ -79,24 +79,24 @@ def dome_envelope(
     return intrados, extrados, middle
 
 
-def dome_middle(x, y, radius, center=(5.0, 5.0)):
+def dome_middle(x: Coordinates, y: Coordinates, radius: float, center: Coordinates = (5.0, 5.0)) -> FloatArray:
     """Compute middle of the dome based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    radius : float, optional
+    radius
         The radius of the dome, by default 5.0
-    center : tuple, optional
+    center
         x, y coordinates of the center of the dome, by default (5.0, 5.0)
 
     Returns
     -------
-    zt : array
-        Values of the middle surface in the points
+    numpy.typing.NDArray[numpy.float64]
+        An (n, 1) array of middle elevations in sample order.
     """
 
     xc = center[0]
@@ -113,30 +113,28 @@ def dome_middle(x, y, radius, center=(5.0, 5.0)):
     return zt
 
 
-def dome_bounds(x, y, thk, min_lb, center=(5.0, 5.0), radius=5.0):
+def dome_bounds(x: Coordinates, y: Coordinates, thk: float, min_lb: float, center: Coordinates = (5.0, 5.0), radius: float = 5.0) -> tuple[FloatArray, FloatArray]:
     """Compute upper and lower bounds of the dome based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the dome
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    center : tuple, optional
+    center
         x, y coordinates of the center of the dome, by default (5.0, 5.0)
-    radius : float, optional
+    radius
         The radius of the dome, by default 5.0
 
     Returns
     -------
-    ub : array
-        Values of the upper bound in the points
-    lb : array
-        Values of the lower bound in the points
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Two (n, 1) arrays in sample order, with upper bounds first.
     """
 
     xc = center[0]
@@ -156,30 +154,28 @@ def dome_bounds(x, y, thk, min_lb, center=(5.0, 5.0), radius=5.0):
     return ub, lb
 
 
-def dome_bounds_derivatives(x, y, thk, min_lb, center=(5.0, 5.0), radius=5.0):
+def dome_bounds_derivatives(x: Coordinates, y: Coordinates, thk: float, min_lb: float, center: Coordinates = (5.0, 5.0), radius: float = 5.0) -> tuple[FloatArray, FloatArray]:
     """Compute sensitivities of upper and lower bounds of the dome based on the parameters.
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the dome
-    min_lb : float
+    min_lb
         Parameter for lower bound in nodes in the boundary
-    center : tuple, optional
+    center
         x, y coordinates of the center of the dome, by default (5.0, 5.0)
-    radius : float, optional
+    radius
         The radius of the dome, by default 5.0
 
     Returns
     -------
-    dub : array
-        Values of the sensitivities of upper bound in the points
-    dlb : array
-        Values of the sensitivities of lower bound in the points
+    tuple[numpy.typing.NDArray[numpy.float64], numpy.typing.NDArray[numpy.float64]]
+        Upper and lower thickness derivatives as two (n, 1) arrays in sample order.
     """
 
     xc = center[0]
@@ -209,28 +205,28 @@ def dome_bounds_derivatives(x, y, thk, min_lb, center=(5.0, 5.0), radius=5.0):
     return dub, dlb
 
 
-def dome_bound_react(x, y, thk, fixed, center=(5.0, 5.0), radius=5.0):
+def dome_bound_react(x: Coordinates, y: Coordinates, thk: float, fixed: Sequence[int], center: Coordinates = (5.0, 5.0), radius: float = 5.0) -> FloatArray:
     """Computes the reaction bounds of a dome for a given thickness
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the dome
-    fixed : list
+    fixed
         List with indexes of the fixed vertices
-    center : tuple, optional
+    center
         x, y coordinates of the center of the dome, by default (5.0, 5.0)
-    radius : float, optional
+    radius
         The radius of the dome, by default 5.0
 
     Returns
     -------
-    b : array (nb x 2)
-        The reaction bounds
+    numpy.typing.NDArray[numpy.float64]
+        An (s, 2) array in support order with X and Y components, respectively.
     """
     [xc, yc] = center[:2]
     b = zeros((len(fixed), 2))
@@ -246,28 +242,28 @@ def dome_bound_react(x, y, thk, fixed, center=(5.0, 5.0), radius=5.0):
     return b
 
 
-def dome_bound_react_derivatives(x, y, thk, fixed, center=(5.0, 5.0), radius=5.0):
+def dome_bound_react_derivatives(x: Coordinates, y: Coordinates, thk: float, fixed: Sequence[int], center: Coordinates = (5.0, 5.0), radius: float = 5.0) -> FloatArray:
     """Computes the reaction bounds derivatives of a dome for a given thickness
 
     Parameters
     ----------
-    x : list
+    x
         x-coordinates of the points
-    y : list
+    y
         y-coordinates of the points
-    thk : float
+    thk
         Thickness of the dome
-    fixed : list
+    fixed
         List with indexes of the fixed vertices
-    center : tuple, optional
+    center
         x, y coordinates of the center of the dome, by default (5.0, 5.0)
-    radius : float, optional
+    radius
         The radius of the dome, by default 5.0
 
     Returns
     -------
-    db : array
-        The sensitivity of the reaction bounds
+    numpy.typing.NDArray[numpy.float64]
+        An (s, 2) array in support order with X and Y components, respectively.
     """
 
     [xc, yc] = center[:2]
@@ -376,6 +372,8 @@ class DomeEnvelope(ParametricEnvelope):
             thickness = self.thickness
         else:
             self.thickness = thickness
+        if fixed is None:
+            raise TypeError("Support indices are required.")
         return dome_bound_react(x, y, thickness, fixed, self.center, self.radius)
 
     def compute_bound_react_derivatives(self, x: Coordinates, y: Coordinates, thickness: float | None = None, fixed: Sequence[int] | None = None) -> FloatArray:
@@ -386,4 +384,6 @@ class DomeEnvelope(ParametricEnvelope):
             thickness = self.thickness
         else:
             self.thickness = thickness
+        if fixed is None:
+            raise TypeError("Support indices are required.")
         return dome_bound_react_derivatives(x, y, thickness, fixed, self.center, self.radius)
