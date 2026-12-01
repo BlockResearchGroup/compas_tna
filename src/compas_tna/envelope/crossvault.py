@@ -328,49 +328,49 @@ def crossvault_bounds_derivatives(
             intrados = xi_intra, yi_intra, hxd_lb, hyd_lb
 
         if yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q1
-            ub[i] = hc_ub * (hxd_ub + math.sqrt((ry_ub) ** 2 - ((yi - y0_ub) - ry_ub) ** 2)) / (rx_ub + ry_ub)
-            dub[i] = 1 / 2 * ry_ub / ub[i] * hc_ub / ((rx_ub + ry_ub) / 2)
+            ub[i, 0] = hc_ub * (hxd_ub + math.sqrt((ry_ub) ** 2 - ((yi - y0_ub) - ry_ub) ** 2)) / (rx_ub + ry_ub)
+            dub[i, 0] = 1 / 2 * ry_ub / ub[i, 0] * hc_ub / ((rx_ub + ry_ub) / 2)
             # dubdx[i, i] += 0.0
-            dubdy[i, i] += -(yi - yc) / ub[i]
+            dubdy[i, i] += -(yi - yc) / ub[i, 0]
             if intrados is not None:
                 xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
-                lb[i] = hc_lb * (hxd_lb + math.sqrt((ry_lb) ** 2 - ((yi_intra - y0_lb) - ry_lb) ** 2)) / (rx_lb + ry_lb)
-                dlb[i] = -1 / 2 * ry_lb / lb[i] * hc_lb / ((rx_lb + ry_lb) / 2)
+                lb[i, 0] = hc_lb * (hxd_lb + math.sqrt((ry_lb) ** 2 - ((yi_intra - y0_lb) - ry_lb) ** 2)) / (rx_lb + ry_lb)
+                dlb[i, 0] = -1 / 2 * ry_lb / lb[i, 0] * hc_lb / ((rx_lb + ry_lb) / 2)
                 # dlbdx[i, i] += 0.0
-                dlbdy[i, i] += -(yi - yc) / lb[i]
+                dlbdy[i, i] += -(yi - yc) / lb[i, 0]
         if yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi >= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) - tol:  # Q3
-            ub[i] = hc_ub * (hyd_ub + math.sqrt((rx_ub) ** 2 - ((xi - x0_ub) - rx_ub) ** 2)) / (rx_ub + ry_ub)
-            dub[i] = 1 / 2 * rx_ub / ub[i] * hc_ub / ((rx_ub + ry_ub) / 2)
+            ub[i, 0] = hc_ub * (hyd_ub + math.sqrt((rx_ub) ** 2 - ((xi - x0_ub) - rx_ub) ** 2)) / (rx_ub + ry_ub)
+            dub[i, 0] = 1 / 2 * rx_ub / ub[i, 0] * hc_ub / ((rx_ub + ry_ub) / 2)
             # dubdy[i, i] += 0.0
-            dubdx[i, i] += -(xi - xc) / ub[i]
+            dubdx[i, i] += -(xi - xc) / ub[i, 0]
             if intrados is not None:
                 xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
-                lb[i] = hc_lb * (hyd_lb + math.sqrt((rx_lb) ** 2 - ((xi_intra - x0_lb) - rx_lb) ** 2)) / (rx_lb + ry_lb)
-                dlb[i] = -1 / 2 * rx_lb / lb[i] * hc_lb / ((rx_lb + ry_lb) / 2)
+                lb[i, 0] = hc_lb * (hyd_lb + math.sqrt((rx_lb) ** 2 - ((xi_intra - x0_lb) - rx_lb) ** 2)) / (rx_lb + ry_lb)
+                dlb[i, 0] = -1 / 2 * rx_lb / lb[i, 0] * hc_lb / ((rx_lb + ry_lb) / 2)
                 # dlbdy[i, i] += 0.0
-                dlbdx[i, i] += -(xi - xc) / lb[i]
+                dlbdx[i, i] += -(xi - xc) / lb[i, 0]
         if yi >= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) - tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q2
-            ub[i] = hc_ub * (hxd_ub + math.sqrt((ry_ub) ** 2 - ((yi - y0_ub) - ry_ub) ** 2)) / (rx_ub + ry_ub)
-            dub[i] = 1 / 2 * ry_ub / ub[i] * hc_ub / ((rx_ub + ry_ub) / 2)
+            ub[i, 0] = hc_ub * (hxd_ub + math.sqrt((ry_ub) ** 2 - ((yi - y0_ub) - ry_ub) ** 2)) / (rx_ub + ry_ub)
+            dub[i, 0] = 1 / 2 * ry_ub / ub[i, 0] * hc_ub / ((rx_ub + ry_ub) / 2)
             # dubdx[i, i] += 0.0
-            dubdy[i, i] += -(yi - yc) / ub[i]
+            dubdy[i, i] += -(yi - yc) / ub[i, 0]
             if intrados is not None:
                 xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
-                lb[i] = hc_lb * (hxd_lb + math.sqrt((ry_lb) ** 2 - ((yi_intra - y0_lb) - ry_lb) ** 2)) / (rx_lb + ry_lb)
-                dlb[i] = -1 / 2 * ry_lb / lb[i] * hc_lb / ((rx_lb + ry_lb) / 2)
+                lb[i, 0] = hc_lb * (hxd_lb + math.sqrt((ry_lb) ** 2 - ((yi_intra - y0_lb) - ry_lb) ** 2)) / (rx_lb + ry_lb)
+                dlb[i, 0] = -1 / 2 * ry_lb / lb[i, 0] * hc_lb / ((rx_lb + ry_lb) / 2)
                 # dlbdx[i, i] += 0.0
-                dlbdy[i, i] += -(yi - yc) / lb[i]
+                dlbdy[i, i] += -(yi - yc) / lb[i, 0]
         if yi <= y0 + (y1 - y0) / (x1 - x0) * (xi - x0) + tol and yi <= y1 - (y1 - y0) / (x1 - x0) * (xi - x0) + tol:  # Q4
-            ub[i] = hc_ub * (hyd_ub + math.sqrt((rx_ub) ** 2 - ((xi - x0_ub) - rx_ub) ** 2)) / (rx_ub + ry_ub)
-            dub[i] = 1 / 2 * rx_ub / ub[i] * hc_ub / ((rx_ub + ry_ub) / 2)
+            ub[i, 0] = hc_ub * (hyd_ub + math.sqrt((rx_ub) ** 2 - ((xi - x0_ub) - rx_ub) ** 2)) / (rx_ub + ry_ub)
+            dub[i, 0] = 1 / 2 * rx_ub / ub[i, 0] * hc_ub / ((rx_ub + ry_ub) / 2)
             # dubdy[i, i] += 0.0
-            dubdx[i, i] += -(xi - xc) / ub[i]
+            dubdx[i, i] += -(xi - xc) / ub[i, 0]
             if intrados is not None:
                 xi_intra, yi_intra, hxd_lb, hyd_lb = intrados
-                lb[i] = hc_lb * (hyd_lb + math.sqrt((rx_lb) ** 2 - ((xi_intra - x0_lb) - rx_lb) ** 2)) / (rx_lb + ry_lb)
-                dlb[i] = -1 / 2 * rx_lb / lb[i] * hc_lb / ((rx_lb + ry_lb) / 2)
+                lb[i, 0] = hc_lb * (hyd_lb + math.sqrt((rx_lb) ** 2 - ((xi_intra - x0_lb) - rx_lb) ** 2)) / (rx_lb + ry_lb)
+                dlb[i, 0] = -1 / 2 * rx_lb / lb[i, 0] * hc_lb / ((rx_lb + ry_lb) / 2)
                 # dlbdy[i, i] += 0.0
-                dlbdx[i, i] += -(xi - xc) / lb[i]
+                dlbdx[i, i] += -(xi - xc) / lb[i, 0]
         # else:
         #     print('Error Q. (x,y) = ({0},{1})'.format(xi, yi))
 

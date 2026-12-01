@@ -53,3 +53,20 @@ def test_parametric_bounds_write_scalar_elevations() -> None:
     assert all(isinstance(value, float) for value in form.vertices_attribute("ub"))
     np.testing.assert_allclose(form.vertices_attribute("ub"), expected_upper.ravel())
     np.testing.assert_allclose(form.vertices_attribute("lb"), expected_lower.ravel())
+
+
+def test_cross_vault_bound_derivatives_use_scalar_elevations() -> None:
+    envelope = CrossVaultEnvelope(thickness=0.5)
+    x, y = [6.0, 8.0], [8.0, 6.0]
+    outer_radius, inner_radius = 5.25, 4.75
+    upper_height = (outer_radius**2 - 1.0) ** 0.5
+    lower_height = (inner_radius**2 - 1.0) ** 0.5
+
+    dub, dlb, dub_dx, dub_dy, dlb_dx, dlb_dy = envelope.compute_bounds_derivatives(x, y)
+
+    np.testing.assert_allclose(dub, [[0.5 * outer_radius / upper_height]] * 2)
+    np.testing.assert_allclose(dlb, [[-0.5 * inner_radius / lower_height]] * 2)
+    np.testing.assert_allclose(dub_dx, np.diag([-1.0 / upper_height, 0.0]))
+    np.testing.assert_allclose(dub_dy, np.diag([0.0, -1.0 / upper_height]))
+    np.testing.assert_allclose(dlb_dx, np.diag([-1.0 / lower_height, 0.0]))
+    np.testing.assert_allclose(dlb_dy, np.diag([0.0, -1.0 / lower_height]))

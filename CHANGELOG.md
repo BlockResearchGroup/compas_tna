@@ -28,7 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 * Restored straight circular diagonals and rectangular line splitting with COMPAS 3 intersection results.
 * Restored pavilion reaction-bound and derivative calls by forwarding only supported arguments.
-* Extract scalar envelope elevations before writing form diagram bounds.
+* Extract scalar envelope elevations when writing form diagram bounds and evaluating cross-vault derivatives on current NumPy.
 
 ### Removed
 
